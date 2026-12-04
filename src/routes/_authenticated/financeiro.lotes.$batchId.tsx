@@ -83,6 +83,7 @@ function BatchDetail() {
             </SelectContent>
           </Select>
           <Button onClick={() => setPayOpen(true)} disabled={balance <= 0}><DollarSign className="size-4 mr-1" />Registrar recebimento</Button>
+          <Button variant="outline" asChild><Link to="/financeiro/relatorio" search={{ batch: batchId }}>Relatório para impressão</Link></Button>
           <Button variant="outline" asChild><Link to="/financeiro/lotes"><ArrowLeft className="size-4 mr-1" />Voltar</Link></Button>
         </div>
       } />

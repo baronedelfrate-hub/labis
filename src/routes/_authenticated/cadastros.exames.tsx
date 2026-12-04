@@ -17,7 +17,7 @@ import { validateFormula, findFormulaCycle } from "@/lib/formula";
 import { DuplicateExamButton } from "@/components/DuplicateExam";
 import { LegacyCatalogPicker, LegacyPricesSection } from "@/components/LegacyExamCatalog";
 
-type Exam = { id: string; code: string; name: string; sector: string | null; tech_sector: string | null; price_sector: string | null; support_lab_id: string | null; material: string | null; deadline_days: number; fasting_hours: number; is_urgent_allowed: boolean; preparation_instructions: string | null; tiss_codigo_procedimento: string | null; default_method: string | null; standard_notes: string | null; is_text: boolean; samples_count: number; labels_per_sample: number };
+type Exam = { sus_codigo?: string | null; id: string; code: string; name: string; sector: string | null; tech_sector: string | null; price_sector: string | null; support_lab_id: string | null; material: string | null; deadline_days: number; fasting_hours: number; is_urgent_allowed: boolean; preparation_instructions: string | null; tiss_codigo_procedimento: string | null; default_method: string | null; standard_notes: string | null; is_text: boolean; samples_count: number; labels_per_sample: number };
 
 export const Route = createFileRoute("/_authenticated/cadastros/exames")({
   head: () => ({ meta: [{ title: "Exames — DFLAB" }] }),
@@ -85,7 +85,13 @@ function ExamesPage() {
           <Field label="Preparo"><Input value={value.preparation_instructions ?? ""} onChange={e => setValue({ ...value, preparation_instructions: e.target.value })} /></Field>
           <Field label="Método padrão"><Input value={value.default_method ?? ""} onChange={e => setValue({ ...value, default_method: e.target.value })} placeholder="Ex: Colorimétrico, Enzimático..." /></Field>
           <Field label="Observações padrão do laudo"><Textarea rows={2} value={value.standard_notes ?? ""} onChange={e => setValue({ ...value, standard_notes: e.target.value })} /></Field>
-          <Field label="Código TUSS (TISS)"><Input value={value.tiss_codigo_procedimento ?? ""} onChange={e => setValue({ ...value, tiss_codigo_procedimento: e.target.value })} /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Código TUSS (TISS)"><Input value={value.tiss_codigo_procedimento ?? ""} onChange={e => setValue({ ...value, tiss_codigo_procedimento: e.target.value })} /></Field>
+            <Field label="Código SUS">
+              <Input value={value.sus_codigo ?? ""} onChange={e => setValue({ ...value, sus_codigo: e.target.value })} placeholder="Ex.: 02.02.02.038-0" />
+              <span className="text-[11px] text-muted-foreground">Usado no faturamento dos convênios do tipo SUS.</span>
+            </Field>
+          </div>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={value.is_urgent_allowed ?? true} onCheckedChange={v => setValue({ ...value, is_urgent_allowed: !!v })} /> Permite urgência</label>
           <label className="flex items-start gap-2 text-sm">
             <Checkbox className="mt-0.5" checked={value.is_text ?? false} onCheckedChange={v => setValue({ ...value, is_text: !!v })} />

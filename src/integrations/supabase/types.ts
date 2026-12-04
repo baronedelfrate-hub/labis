@@ -485,6 +485,7 @@ export type Database = {
       }
       exams: {
         Row: {
+          sus_codigo: string | null
           code: string
           company_id: string
           created_at: string
@@ -508,6 +509,7 @@ export type Database = {
           samples_count: number
         }
         Insert: {
+          sus_codigo?: string | null
           code: string
           company_id: string
           created_at?: string
@@ -531,6 +533,7 @@ export type Database = {
           samples_count?: number
         }
         Update: {
+          sus_codigo?: string | null
           code?: string
           company_id?: string
           created_at?: string
@@ -565,6 +568,7 @@ export type Database = {
       }
       insurance_plans: {
         Row: {
+          code_type: string
           active: boolean
           code: string
           company_id: string
@@ -578,6 +582,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          code_type?: string
           active?: boolean
           code: string
           company_id: string
@@ -591,6 +596,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          code_type?: string
           active?: boolean
           code?: string
           company_id?: string

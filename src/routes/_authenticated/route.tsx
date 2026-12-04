@@ -117,6 +117,7 @@ function AuthedLayout() {
                 { to: "/financeiro", label: "Dashboard", icon: Wallet, show: myRoles.isAdmin || myRoles.isRecepcao },
                 { to: "/financeiro/convenios", label: "Convênios", icon: Landmark, show: myRoles.isAdmin },
                 { to: "/financeiro/lotes", label: "Lotes", icon: Receipt, show: myRoles.isAdmin },
+                { to: "/financeiro/relatorio", label: "Relatório de faturamento", icon: FileText, show: myRoles.isAdmin },
               ].filter(i => i.show).map(item => (
                 <Link key={item.to} to={item.to} className={cn(
                   "flex items-center gap-2 px-3 py-2 rounded-md transition-colors",

@@ -32,6 +32,7 @@ import { Route as AuthenticatedCadastrosUnidadesRouteImport } from './routes/_au
 import { Route as AuthenticatedCadastrosUsuariosRouteImport } from './routes/_authenticated/cadastros.usuarios'
 import { Route as AuthenticatedFinanceiroIndexRouteImport } from './routes/_authenticated/financeiro.index'
 import { Route as AuthenticatedFinanceiroConveniosRouteImport } from './routes/_authenticated/financeiro.convenios'
+import { Route as AuthenticatedFinanceiroRelatorioRouteImport } from './routes/_authenticated/financeiro.relatorio'
 import { Route as AuthenticatedPedidosIndexRouteImport } from './routes/_authenticated/pedidos.index'
 import { Route as AuthenticatedPedidosOrderIdRouteImport } from './routes/_authenticated/pedidos.$orderId'
 import { Route as AuthenticatedPedidosNovoRouteImport } from './routes/_authenticated/pedidos.novo'
@@ -172,6 +173,12 @@ const AuthenticatedFinanceiroConveniosRoute =
     path: '/financeiro/convenios',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedFinanceiroRelatorioRoute =
+  AuthenticatedFinanceiroRelatorioRouteImport.update({
+    id: '/financeiro/relatorio',
+    path: '/financeiro/relatorio',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPedidosIndexRoute =
   AuthenticatedPedidosIndexRouteImport.update({
     id: '/pedidos/',
@@ -264,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/cadastros/unidades': typeof AuthenticatedCadastrosUnidadesRoute
   '/cadastros/usuarios': typeof AuthenticatedCadastrosUsuariosRoute
   '/financeiro/convenios': typeof AuthenticatedFinanceiroConveniosRoute
+  '/financeiro/relatorio': typeof AuthenticatedFinanceiroRelatorioRoute
   '/pedidos/$orderId': typeof AuthenticatedPedidosOrderIdRoute
   '/pedidos/novo': typeof AuthenticatedPedidosNovoRoute
   '/api/public/portal-brand': typeof ApiPublicPortalBrandRoute
@@ -300,6 +308,7 @@ export interface FileRoutesByTo {
   '/cadastros/unidades': typeof AuthenticatedCadastrosUnidadesRoute
   '/cadastros/usuarios': typeof AuthenticatedCadastrosUsuariosRoute
   '/financeiro/convenios': typeof AuthenticatedFinanceiroConveniosRoute
+  '/financeiro/relatorio': typeof AuthenticatedFinanceiroRelatorioRoute
   '/pedidos/$orderId': typeof AuthenticatedPedidosOrderIdRoute
   '/pedidos/novo': typeof AuthenticatedPedidosNovoRoute
   '/api/public/portal-brand': typeof ApiPublicPortalBrandRoute
@@ -338,6 +347,7 @@ export interface FileRoutesById {
   '/_authenticated/cadastros/unidades': typeof AuthenticatedCadastrosUnidadesRoute
   '/_authenticated/cadastros/usuarios': typeof AuthenticatedCadastrosUsuariosRoute
   '/_authenticated/financeiro/convenios': typeof AuthenticatedFinanceiroConveniosRoute
+  '/_authenticated/financeiro/relatorio': typeof AuthenticatedFinanceiroRelatorioRoute
   '/_authenticated/pedidos/$orderId': typeof AuthenticatedPedidosOrderIdRoute
   '/_authenticated/pedidos/novo': typeof AuthenticatedPedidosNovoRoute
   '/api/public/portal-brand': typeof ApiPublicPortalBrandRoute
@@ -376,6 +386,7 @@ export interface FileRouteTypes {
     | '/cadastros/unidades'
     | '/cadastros/usuarios'
     | '/financeiro/convenios'
+    | '/financeiro/relatorio'
     | '/pedidos/$orderId'
     | '/pedidos/novo'
     | '/api/public/portal-brand'
@@ -412,6 +423,7 @@ export interface FileRouteTypes {
     | '/cadastros/unidades'
     | '/cadastros/usuarios'
     | '/financeiro/convenios'
+    | '/financeiro/relatorio'
     | '/pedidos/$orderId'
     | '/pedidos/novo'
     | '/api/public/portal-brand'
@@ -449,6 +461,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cadastros/unidades'
     | '/_authenticated/cadastros/usuarios'
     | '/_authenticated/financeiro/convenios'
+    | '/_authenticated/financeiro/relatorio'
     | '/_authenticated/pedidos/$orderId'
     | '/_authenticated/pedidos/novo'
     | '/api/public/portal-brand'
@@ -638,6 +651,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFinanceiroConveniosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/financeiro/relatorio': {
+      id: '/_authenticated/financeiro/relatorio'
+      path: '/financeiro/relatorio'
+      fullPath: '/financeiro/relatorio'
+      preLoaderRoute: typeof AuthenticatedFinanceiroRelatorioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/pedidos/': {
       id: '/_authenticated/pedidos/'
       path: '/pedidos'
@@ -743,6 +763,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCadastrosUnidadesRoute: typeof AuthenticatedCadastrosUnidadesRoute
   AuthenticatedCadastrosUsuariosRoute: typeof AuthenticatedCadastrosUsuariosRoute
   AuthenticatedFinanceiroConveniosRoute: typeof AuthenticatedFinanceiroConveniosRoute
+  AuthenticatedFinanceiroRelatorioRoute: typeof AuthenticatedFinanceiroRelatorioRoute
   AuthenticatedPedidosOrderIdRoute: typeof AuthenticatedPedidosOrderIdRoute
   AuthenticatedPedidosNovoRoute: typeof AuthenticatedPedidosNovoRoute
   AuthenticatedFinanceiroIndexRoute: typeof AuthenticatedFinanceiroIndexRoute
@@ -777,6 +798,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCadastrosUnidadesRoute: AuthenticatedCadastrosUnidadesRoute,
   AuthenticatedCadastrosUsuariosRoute: AuthenticatedCadastrosUsuariosRoute,
   AuthenticatedFinanceiroConveniosRoute: AuthenticatedFinanceiroConveniosRoute,
+  AuthenticatedFinanceiroRelatorioRoute: AuthenticatedFinanceiroRelatorioRoute,
   AuthenticatedPedidosOrderIdRoute: AuthenticatedPedidosOrderIdRoute,
   AuthenticatedPedidosNovoRoute: AuthenticatedPedidosNovoRoute,
   AuthenticatedFinanceiroIndexRoute: AuthenticatedFinanceiroIndexRoute,

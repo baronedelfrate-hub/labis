@@ -39,6 +39,8 @@ export const helpTopics: { match: RegExp; topic: HelpTopic }[] = [
   { match: /^\/liberacao/, topic: { key: "liberacao", title: "Liberação", summary: "Conferência final antes de o resultado chegar ao paciente.",
     steps: ["Revise os valores e as observações.", "Libere o exame. Ele passa a aparecer no laudo e no portal do paciente.", "Se achar erro, clique em Devolver, informe o motivo e o exame volta para a fila de Resultados para ser digitado de novo. Só vale antes de liberar."],
     tips: ["Só quem tem o perfil de liberação enxerga esta tela."] } },
+  { match: /^\/financeiro\/relatorio/, topic: { key: "fin-relatorio", title: "Relatório de faturamento", summary: "Lista os exames de cada paciente com o código TUSS ou SUS do convênio, para conferir e imprimir.",
+    steps: ["Escolha o convênio e o período (ou abra a partir de um lote).", "O código mostrado depende do tipo do convênio (Cadastros → Convênios → Código dos exames no faturamento).", "Exames sem código aparecem como \"sem código\": preencha em Cadastros → Exames (campos TUSS e SUS).", "Clique em Imprimir. No fim saem Qt. Pacientes, Qt. Exames e Valor total."] } },
   { match: /^\/financeiro\/lotes/, topic: { key: "lotes", title: "Lotes de faturamento", summary: "Agrupa pedidos de um convênio por mês para cobrança.",
     steps: ["Crie um lote escolhendo o convênio e o mês de referência.", "Abra o lote para ver os pedidos incluídos.", "Registre o pagamento quando o convênio pagar."] } },
   { match: /^\/financeiro\/convenios/, topic: { key: "fin-convenios", title: "Financeiro por convênio", summary: "Quanto cada convênio deve ao laboratório.",

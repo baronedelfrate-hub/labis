@@ -91,6 +91,7 @@ function BillingReport() {
           html, body, main, #root { background: white !important; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .report-noprint, aside, nav { display: none !important; }
+          .min-h-screen.flex { display: block !important; }
           .report-sheet { box-shadow: none !important; border: none !important; margin: 0 !important; max-width: none !important; width: 100% !important; padding: 0 12mm !important; }
           .report-spacer { height: 11mm; }
         }

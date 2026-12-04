@@ -29,6 +29,7 @@ export const Route = createFileRoute("/_authenticated")({
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
+  { to: "/diario", label: "Diário", icon: FileText },
   { to: "/pedidos/novo", label: "Novo pedido", icon: Plus, highlight: true },
 ];
 

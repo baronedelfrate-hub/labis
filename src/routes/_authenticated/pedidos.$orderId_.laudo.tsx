@@ -126,12 +126,13 @@ function LaudoPage() {
   if (isLoading || !data) return <div className="p-6 text-muted-foreground">Carregando...</div>;
 
   const normalizedStatus = String((data.order as any)?.status ?? "").trim().toLowerCase();
-  if (normalizedStatus !== "finalizado") {
+  const isPartial = normalizedStatus !== "finalizado";
+  if (isPartial && !(data.results as any[]).length) {
     return (
       <div className="p-6 max-w-xl mx-auto">
         <div className="rounded-md border bg-card p-6 space-y-3">
           <div className="text-lg font-semibold">Laudo indisponível</div>
-          <div className="text-sm text-muted-foreground">Este pedido ainda não foi finalizado.</div>
+          <div className="text-sm text-muted-foreground">Nenhum exame deste pedido foi liberado ainda.</div>
           <Button asChild variant="outline"><Link to="/pedidos/$orderId" params={{ orderId }}><ArrowLeft className="size-4 mr-1" />Voltar ao pedido</Link></Button>
         </div>
       </div>
@@ -307,6 +308,16 @@ function LaudoPage() {
               {" "}informando o código{" "}
               <span className="font-mono font-semibold tracking-widest">{portal.public_code}</span>.
               A senha de 6 dígitos é entregue separadamente pelo laboratório.
+            </div>
+          </section>
+        )}
+
+        {isPartial && (
+          <section className="mt-4 rounded border-2 border-amber-500 bg-amber-50 p-3 text-xs" style={{ breakInside: "avoid" }}>
+            <div className="font-semibold uppercase tracking-wide text-amber-900">Laudo parcial</div>
+            <div className="mt-1 text-amber-900">
+              Este laudo contém apenas os exames já liberados. Ainda em andamento:{" "}
+              {(data.items as any[]).filter((i) => !resultByItem.has(i.id)).map((i) => i.exam?.name).filter(Boolean).join(", ") || "—"}.
             </div>
           </section>
         )}

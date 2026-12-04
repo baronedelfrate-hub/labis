@@ -162,6 +162,8 @@ function OrderDetail() {
   const balance = Math.max(0, Number(o.total_value) - paid);
 
   const isFinalized = o.status === "finalizado";
+  const hasReleased = (data.items as any[]).some((i) => i.status === "liberado");
+  const canLaudo = isFinalized || hasReleased;
 
   return (
     <>
@@ -224,11 +226,11 @@ function OrderDetail() {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span>
-                    <Button asChild={isFinalized} disabled={!isFinalized} variant="default">
-                      {isFinalized ? (
+                    <Button asChild={canLaudo} disabled={!canLaudo} variant={isFinalized ? "default" : "outline"}>
+                      {canLaudo ? (
                         <Link to="/pedidos/$orderId/laudo" params={{ orderId: o.id }}>
                           <FileText className="size-4 mr-1" />
-                          Gerar laudo
+                          {isFinalized ? "Gerar laudo" : "Gerar laudo parcial"}
                         </Link>
                       ) : (
                         <span>
@@ -239,9 +241,9 @@ function OrderDetail() {
                     </Button>
                   </span>
                 </TooltipTrigger>
-                {!isFinalized && (
+                {!canLaudo && (
                   <TooltipContent>
-                    O laudo só pode ser gerado quando o pedido estiver finalizado (todos os exames liberados).
+                    O laudo só pode ser gerado depois que ao menos um exame for liberado.
                   </TooltipContent>
                 )}
               </Tooltip>

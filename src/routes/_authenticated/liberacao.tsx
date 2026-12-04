@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useMyRoles } from "@/hooks/useMyRoles";
@@ -42,6 +43,8 @@ function LiberacaoPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [returning, setReturning] = useState<{ id: string; label: string } | null>(null);
   const [returnReason, setReturnReason] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const toggle = (id: string, on: boolean) => setSelected((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n; });
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id ?? null));
@@ -101,7 +104,8 @@ function LiberacaoPage() {
         .in("id", ids);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_d, v) => {
+      setSelected((p) => { const n = new Set(p); v.ids.forEach((i) => n.delete(i)); return n; });
       qc.invalidateQueries({ queryKey: ["pending-release"] });
       toast.success("Resultado(s) liberado(s)");
     },
@@ -149,7 +153,7 @@ function LiberacaoPage() {
 
   return (
     <>
-      <PageHeader title="Liberação de resultados" description="Resultados lançados aguardando liberação" />
+      <PageHeader title="Liberação de resultados" description="Resultados lançados aguardando liberação. Marque os exames para assinar só uma parte do laudo (laudo parcial)." />
       <PageBody>
         {loadError && (
           <div role="alert" className="mb-3 flex flex-wrap items-start gap-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
@@ -190,8 +194,17 @@ function LiberacaoPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    {(() => {
+                      const chosen = g.rows.filter((r) => selected.has(r.id));
+                      return chosen.length > 0 && chosen.length < g.rows.length ? (
+                        <Button size="sm" variant="secondary" disabled={release.isPending}
+                          onClick={() => { if (confirmPanic(chosen.reduce((n, r) => n + panicIn(r), 0))) release.mutate({ ids: chosen.map((r) => r.id), reviewer: reviewer || null }); }}>
+                          <CheckCheck className="size-4 mr-1" />Liberar selecionados ({chosen.length})
+                        </Button>
+                      ) : null;
+                    })()}
                     <Button size="sm" onClick={() => { if (confirmPanic(g.panicCount)) release.mutate({ ids: g.rows.map((r) => r.id), reviewer: reviewer || null }); }} disabled={release.isPending}>
-                      <CheckCheck className="size-4 mr-1" />Liberar pedido
+                      <CheckCheck className="size-4 mr-1" />Liberar pedido (todos)
                     </Button>
                   </div>
                 </header>
@@ -204,7 +217,8 @@ function LiberacaoPage() {
                       : "—";
                     const simpleFlag = getFlag(r.value, flagLimits(r));
                     return (
-                      <div key={r.id} className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-start px-3 py-2 rounded border bg-background">
+                      <div key={r.id} className="grid grid-cols-1 sm:grid-cols-[auto_1fr_auto] gap-3 items-start px-3 py-2 rounded border bg-background">
+                        <Checkbox className="mt-1" checked={selected.has(r.id)} onCheckedChange={(v) => toggle(r.id, !!v)} aria-label={`Selecionar ${ex?.name ?? "exame"}`} />
                         <div className="min-w-0">
                           <div className="text-xs text-muted-foreground">{ex?.code} · {ex?.sector ?? "—"}</div>
                           <div className="text-sm font-medium">{ex?.name}</div>

@@ -12,7 +12,7 @@ import { formatDateBR, parseDateOnly, todayLocal } from "@/lib/dates";
 import { orderRef } from "@/lib/order-ref";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 
-type Opcao = "total" | "pendentes" | "urgente" | "deve_material" | "completo_nao_liberado";
+type Opcao = "total" | "parcial" | "pendentes" | "urgente" | "deve_material" | "completo_nao_liberado";
 type Search = { de?: string; ate?: string; opcao?: Opcao; ordem?: "cadastro" | "entrega"; todos?: "0" | "1"; sep?: "0" | "1"; n1?: string; n2?: string };
 
 const OPCOES: { value: Opcao; label: string }[] = [
@@ -20,6 +20,7 @@ const OPCOES: { value: Opcao; label: string }[] = [
   { value: "pendentes", label: "Pendentes (sem resultado)" },
   { value: "urgente", label: "Urgentes" },
   { value: "deve_material", label: "Deve material / nova coleta" },
+  { value: "parcial", label: "Assinatura parcial (parte liberada, parte pendente)" },
   { value: "completo_nao_liberado", label: "Completos, ainda não liberados" },
 ];
 
@@ -53,6 +54,7 @@ function orderMatches(opcao: Opcao, o: any, syms: Sym[]) {
     case "pendentes": return syms.includes("*");
     case "urgente": return !!o.is_urgent;
     case "deve_material": return syms.includes("#");
+    case "parcial": return syms.includes("") && syms.some((x) => x !== "");
     case "completo_nao_liberado": return syms.length > 0 && syms.every((s) => s === ":" || s === "") && syms.includes(":");
     default: return true;
   }
@@ -61,6 +63,7 @@ function itemMatches(opcao: Opcao, sym: Sym) {
   switch (opcao) {
     case "pendentes": return sym === "*";
     case "deve_material": return sym === "#";
+    case "parcial": return sym !== "";
     case "completo_nao_liberado": return sym === ":";
     default: return true;
   }

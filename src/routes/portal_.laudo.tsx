@@ -167,6 +167,17 @@ function PortalLaudoPage() {
           return <ExamBlock key={i.id} item={i} result={r} groups={Array.from(groups.entries())} collectionDate={o.collection_date} />;
         })}
 
+        {data.partial && (
+          <section className="mt-6 rounded border-2 border-amber-500 bg-amber-50 p-3 text-xs" style={{ breakInside: "avoid" }}>
+            <div className="font-semibold uppercase tracking-wide text-amber-900">Laudo parcial</div>
+            <div className="mt-1 text-amber-900">
+              Este laudo contém apenas os exames já liberados. Ainda em andamento:{" "}
+              {(data.items as any[]).filter((i) => !resultByItem.has(i.id)).map((i) => i.exam?.name).filter(Boolean).join(", ") || "—"}.
+              Consulte novamente mais tarde com o mesmo código e senha.
+            </div>
+          </section>
+        )}
+
         <footer className="mt-10 pt-4 border-t text-xs">
           <div className="flex items-end justify-between gap-4">
             <div>

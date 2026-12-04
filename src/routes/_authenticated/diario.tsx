@@ -88,7 +88,7 @@ function Diario() {
     queryKey: ["diario", de, ate, ordem, n1, n2],
     queryFn: async () => {
       let q = supabase.from("orders")
-        .select("id, order_number, daily_code, order_date, created_at, delivery_date, is_urgent, patient:patients(name), insurance:insurance_plans(name), order_items(id, status, exam:exams(code,name), sample:samples(status))")
+        .select("id, order_number, daily_code, order_date, created_at, delivery_date, is_urgent, patient:patients(name), insurance:insurance_plans(name), order_items(id, status, exam:exams(code,name), sample:samples!order_items_sample_id_fkey(status))")
         .gte("order_date", de).lte("order_date", ate);
       if (n1 !== null) q = q.gte("order_number", n1);
       if (n2 !== null) q = q.lte("order_number", n2);

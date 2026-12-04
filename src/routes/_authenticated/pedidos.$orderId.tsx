@@ -216,7 +216,7 @@ function OrderDetail() {
                 Desfazer entrega
               </Button>
             )}
-            {isFinalized && (
+            {canLaudo && (
               <Button variant="outline" onClick={() => setPortalOpen(true)}>
                 <KeyRound className="size-4 mr-1" />
                 Acesso ao portal

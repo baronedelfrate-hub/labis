@@ -26,9 +26,6 @@ export const Route = createFileRoute("/api/public/portal-laudo")({
           .eq("company_id", payload.company_id)
           .single();
         if (oe || !order) return Response.json({ error: "not_found" }, { status: 404 });
-        if ((order as { status: string }).status !== "finalizado") {
-          return Response.json({ error: "not_available" }, { status: 409 });
-        }
 
         const { data: items } = await supabaseAdmin
           .from("order_items")
@@ -42,6 +39,10 @@ export const Route = createFileRoute("/api/public/portal-laudo")({
               .in("order_item_id", itemIds)
               .eq("released", true)
           : { data: [] };
+        const partial = (order as { status: string }).status !== "finalizado";
+        if (partial && !(results ?? []).length) {
+          return Response.json({ error: "not_available" }, { status: 409 });
+        }
         const resultIds = ((results ?? []) as any[]).map((r) => r.id);
         const { data: resultValues } = resultIds.length
           ? await supabaseAdmin
@@ -70,7 +71,7 @@ export const Route = createFileRoute("/api/public/portal-laudo")({
           .eq("id", (order as { company_id: string }).company_id)
           .maybeSingle();
 
-        return Response.json({ order, items: items ?? [], results: results ?? [], resultValues: resultValues ?? [], settings, logoUrl, companyName: (company as { name?: string } | null)?.name ?? null });
+        return Response.json({ partial, order, items: items ?? [], results: results ?? [], resultValues: resultValues ?? [], settings, logoUrl, companyName: (company as { name?: string } | null)?.name ?? null });
       },
     },
   },

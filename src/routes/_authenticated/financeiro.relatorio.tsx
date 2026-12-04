@@ -11,7 +11,7 @@ import { formatDateBR, todayLocal } from "@/lib/dates";
 import { orderRef } from "@/lib/order-ref";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 
-type Search = { insurance?: string; from?: string; to?: string; batch?: string; status?: "finalizado" | "todos" };
+type Search = { insurance?: string; from?: string; to?: string; batch?: string; status?: "finalizado" | "todos"; codigo?: "tuss" | "sus" };
 
 export const Route = createFileRoute("/_authenticated/financeiro/relatorio")({
   head: () => ({ meta: [{ title: "Relatório de faturamento — DFLAB" }] }),
@@ -21,6 +21,7 @@ export const Route = createFileRoute("/_authenticated/financeiro/relatorio")({
     to: typeof s.to === "string" ? s.to : undefined,
     batch: typeof s.batch === "string" ? s.batch : undefined,
     status: s.status === "todos" ? "todos" : "finalizado",
+    codigo: s.codigo === "tuss" || s.codigo === "sus" ? s.codigo : undefined,
   }),
   component: BillingReport,
 });
@@ -66,7 +67,8 @@ function BillingReport() {
 
   const orders = (data ?? []) as any[];
   const insurance = orders[0]?.insurance ?? insurances.find((i: any) => i.id === search.insurance) ?? null;
-  const codeType: "tuss" | "sus" = insurance?.code_type === "sus" ? "sus" : "tuss";
+  const insuranceType: "tuss" | "sus" = insurance?.code_type === "sus" ? "sus" : "tuss";
+  const codeType: "tuss" | "sus" = search.codigo ?? insuranceType;
   const codeOf = (ex: any) => (codeType === "sus" ? ex?.sus_codigo : ex?.tiss_codigo_procedimento) || "";
 
   let totalExams = 0;
@@ -133,6 +135,22 @@ function BillingReport() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+          )}
+          {enabled && (
+            <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
+              <Label>Código nos exames</Label>
+              <Select value={search.codigo ?? "auto"} onValueChange={(v) => set({ codigo: v === "auto" ? undefined : (v as "tuss" | "sus") })}>
+                <SelectTrigger className="w-60"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">Do convênio ({insuranceType === "sus" ? "SUS" : "TUSS"})</SelectItem>
+                  <SelectItem value="tuss">Sempre TUSS</SelectItem>
+                  <SelectItem value="sus">Sempre SUS</SelectItem>
+                </SelectContent>
+              </Select>
+              {!search.codigo && insuranceType === "tuss" && /sus/i.test(insurance?.name ?? "") && (
+                <span className="text-amber-800 text-xs">Este convênio está configurado como TUSS. Ajuste em Cadastros → Convênios → "Código dos exames no faturamento", ou escolha "Sempre SUS" aqui.</span>
+              )}
             </div>
           )}
           {!enabled && <div className="text-sm text-muted-foreground">Escolha o convênio para gerar o relatório.</div>}

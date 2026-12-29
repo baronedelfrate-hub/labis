@@ -4,12 +4,11 @@
  * usuário numa versão antiga do sistema.
  *
  * - Páginas: sempre da rede. Sem internet, mostra a página "sem conexão".
- * - Arquivos do site (/assets/*, ícones): REDE PRIMEIRO; o que foi guardado só serve se a rede falhar.
- *   (Antes era "guardado primeiro", o que podia entregar arquivo velho depois de uma atualização.)
+ * - Arquivos do site (/assets/*, ícones): não passam pelo service worker (vão direto para a rede/navegador).
  * - Por segurança NÃO guarda dados de pacientes: nada de páginas, chamadas ao Supabase, /api/ ou
  *   funções do servidor (/_serverFn/...).
  */
-const VERSION = "dflab-v1"; // mudou o nome: o navegador apaga os guardados da versão anterior
+const VERSION = "dflab-v2"; // mudou o nome: o navegador apaga os guardados da versão anterior
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icon-192.png", "/icon-512.png"];
@@ -28,7 +27,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(`${VERSION}-`)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -46,18 +45,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Arquivos do site e ícones: rede primeiro; se a rede falhar, usa o que foi guardado
-  if (url.pathname.startsWith("/assets/") || /\.(png|ico)$/.test(url.pathname)) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(STATIC_CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((hit) => hit || Promise.reject(new Error("sem rede e sem cópia")))),
-    );
-  }
+  // Arquivos do site (/assets/*, ícones): NÃO interceptamos. O navegador já guarda os /assets/* (nome com hash)
+  // e atualiza sozinho. Antes guardávamos cópias aqui e, após uma atualização do sistema, uma cópia
+  // velha ou incompleta podia deixar a tela sem estilo só naquele navegador.
 });

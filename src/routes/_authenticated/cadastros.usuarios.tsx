@@ -158,7 +158,8 @@ function UsersPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["company-users"],
     queryFn: () => listFn(),
-    enabled: isAdmin,
+    // não espera a checagem de administrador no navegador: o servidor já confere (evita uma fila de pedidos)
+    retry: false,
   });
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["company-users"] });

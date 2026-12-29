@@ -2176,6 +2176,7 @@ export type Database = {
     Functions: {
       get_user_company_id: { Args: never; Returns: string }
       platform_is_admin: { Args: never; Returns: boolean }
+      list_company_users: { Args: never; Returns: { id: string; full_name: string | null; active: boolean; role: string | null; email: string; company_id: string }[] }
       my_license: { Args: never; Returns: { company_name: string; license_status: string; expires_at: string | null; max_users: number | null; license_ok: boolean; days_left: number | null; is_platform_admin: boolean }[] }
       platform_list_companies: { Args: never; Returns: { id: string; name: string; license_status: string; license_expires_at: string | null; max_users: number | null; active: boolean; created_at: string; users_active: number; orders_total: number; last_order_at: string | null; admin_email: string | null; login_code: string }[] }
       platform_update_company: { Args: { _company_id: string; _name: string; _status: string; _expires: string | null; _max_users: number | null }; Returns: undefined }

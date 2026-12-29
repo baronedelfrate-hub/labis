@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/plataforma")({
 
 type Company = {
   id: string; name: string; license_status: string; license_expires_at: string | null; max_users: number | null;
-  active: boolean; created_at: string; users_active: number; orders_total: number; last_order_at: string | null; admin_email: string | null;
+  active: boolean; created_at: string; users_active: number; orders_total: number; last_order_at: string | null; admin_email: string | null; login_code: string;
 };
 
 const STATUS_LABEL: Record<string, string> = { trial: "Teste", active: "Ativa", suspended: "Suspensa" };
@@ -51,6 +51,7 @@ function PlatformPage() {
   const qc = useQueryClient();
   const createFn = useServerFn(platformCreateCompany);
   const [editing, setEditing] = useState<Company | null>(null);
+  const [eName, setEName] = useState("");
   const [status, setStatus] = useState("active");
   const [expires, setExpires] = useState("");
   const [maxUsers, setMaxUsers] = useState("");
@@ -71,7 +72,7 @@ function PlatformPage() {
   });
 
   const open = (c: Company) => {
-    setEditing(c); setStatus(c.license_status); setExpires(toDateInput(c.license_expires_at)); setMaxUsers(c.max_users?.toString() ?? "");
+    setEditing(c); setEName(c.name); setStatus(c.license_status); setExpires(toDateInput(c.license_expires_at)); setMaxUsers(c.max_users?.toString() ?? "");
   };
   const save = useMutation({
     mutationFn: async () => {
@@ -79,11 +80,11 @@ function PlatformPage() {
       const mu = maxUsers.trim() === "" ? null : Number(maxUsers);
       if (mu !== null && (!Number.isInteger(mu) || mu < 1)) throw new Error("Limite de usuários inválido");
       const { error } = await supabase.rpc("platform_update_company", {
-        _company_id: editing.id, _status: status, _expires: expires ? endOfDayISO(expires) : null, _max_users: mu,
+        _company_id: editing.id, _name: eName, _status: status, _expires: expires ? endOfDayISO(expires) : null, _max_users: mu,
       });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Licença atualizada"); setEditing(null); qc.invalidateQueries({ queryKey: ["platform-companies"] }); },
+    onSuccess: () => { toast.success("Empresa atualizada"); setEditing(null); qc.invalidateQueries({ queryKey: ["platform-companies"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
   const create = useMutation({
@@ -123,19 +124,20 @@ function PlatformPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Empresa</TableHead><TableHead>Situação</TableHead><TableHead>Vence em</TableHead>
+                <TableHead>Empresa</TableHead><TableHead>Código</TableHead><TableHead>Situação</TableHead><TableHead>Vence em</TableHead>
                 <TableHead>Usuários</TableHead><TableHead>Pedidos</TableHead><TableHead>Último pedido</TableHead>
                 <TableHead>Administrador</TableHead><TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && <TableRow><TableCell colSpan={8} className="text-center py-6 text-muted-foreground">Carregando...</TableCell></TableRow>}
+              {isLoading && <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">Carregando...</TableCell></TableRow>}
               {companies.map((c) => {
                 const eff = effective(c);
                 const over = c.max_users !== null && c.users_active > c.max_users;
                 return (
                   <TableRow key={c.id}>
                     <TableCell className="font-medium">{c.name}<div className="text-[11px] font-normal text-muted-foreground">criada em {formatDateBR(c.created_at.slice(0, 10))}</div></TableCell>
+                    <TableCell className="font-mono text-sm">{c.login_code}</TableCell>
                     <TableCell>
                       <Badge variant={eff.tone === "bad" ? "destructive" : eff.tone === "warn" ? "outline" : "secondary"}>{eff.label}</Badge>
                     </TableCell>
@@ -145,12 +147,12 @@ function PlatformPage() {
                     <TableCell>{c.last_order_at ? new Date(c.last_order_at).toLocaleDateString("pt-BR") : "—"}</TableCell>
                     <TableCell className="text-muted-foreground">{c.admin_email ?? "—"}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" onClick={() => open(c)} aria-label={`Editar licença de ${c.name}`}><Pencil className="size-4 mr-1" />Licença</Button>
+                      <Button variant="ghost" size="sm" onClick={() => open(c)} aria-label={`Editar ${c.name}`}><Pencil className="size-4 mr-1" />Editar</Button>
                     </TableCell>
                   </TableRow>
                 );
               })}
-              {!isLoading && companies.length === 0 && <TableRow><TableCell colSpan={8} className="text-center py-6 text-muted-foreground">Nenhuma empresa.</TableCell></TableRow>}
+              {!isLoading && companies.length === 0 && <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">Nenhuma empresa.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
@@ -159,10 +161,15 @@ function PlatformPage() {
       <Dialog open={!!editing} onOpenChange={(o) => { if (!o) setEditing(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Licença — {editing?.name}</DialogTitle>
+            <DialogTitle>Empresa — {editing?.name}</DialogTitle>
             <DialogDescription>Empresa suspensa ou vencida fica sem acesso (os dados continuam guardados).</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="lic-name">Nome da empresa</Label>
+              <Input id="lic-name" value={eName} onChange={(e) => setEName(e.target.value)} />
+              <p className="text-[11px] text-muted-foreground">Código da empresa para login sem e-mail: <b>{editing?.login_code}</b> (não muda quando o nome muda).</p>
+            </div>
             <div className="space-y-1.5">
               <Label>Situação</Label>
               <Select value={status} onValueChange={setStatus}>

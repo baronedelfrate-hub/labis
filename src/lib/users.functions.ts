@@ -302,10 +302,10 @@ export const createLocalUser = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const companyId = await getCompanyId(context);
-    const { data: comp, error: ce } = await context.supabase.from("companies").select("portal_slug").eq("id", companyId).maybeSingle();
+    const { data: comp, error: ce } = await context.supabase.from("companies").select("login_code").eq("id", companyId).maybeSingle();
     if (ce) throw new Error(ce.message);
-    const labCode = ((comp as { portal_slug?: string | null } | null)?.portal_slug ?? "").trim().toLowerCase();
-    if (!labCode) throw new Error("Defina antes o endereço do laboratório em Configurações (portal do paciente). Ele é o código usado no login dos usuários sem e-mail.");
+    const labCode = ((comp as { login_code?: string | null } | null)?.login_code ?? "").trim().toLowerCase();
+    if (!labCode) throw new Error("Código da empresa não encontrado. Fale com o suporte.");
     const email = localEmail(data.username, labCode);
     await assertUserLimit(context, companyId, email);
 

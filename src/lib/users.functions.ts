@@ -58,44 +58,18 @@ async function assertUserLimit(ctx: { supabase: any }, companyId: string, ignore
 export const listCompanyUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    // Tudo que não depende de outra coisa roda ao mesmo tempo (antes era uma consulta por vez, e o e-mail de
-    // cada usuário era buscado em fila: a tela ficava lenta).
-    const [, companyId] = await Promise.all([assertAdmin(context), getCompanyId(context)]);
-
-    const [profRes, invRes, { supabaseAdmin }] = await Promise.all([
-      context.supabase.from("profiles").select("id, full_name, active, company_id").eq("company_id", companyId),
-      context.supabase.from("invitations").select("id, email, role, status, expires_at, created_at")
-        .eq("company_id", companyId).order("created_at", { ascending: false }),
-      import("@/integrations/supabase/client.server"),
-    ]);
-    if (profRes.error) throw new Error(profRes.error.message);
-    if (invRes.error) throw new Error(invRes.error.message);
-    const profiles = profRes.data as any[];
-    const invites = invRes.data;
-    const ids = (profiles ?? []).map((p: any) => p.id);
-
-    const [rolesRes, emailPairs] = await Promise.all([
-      ids.length ? context.supabase.from("user_roles").select("user_id, role").in("user_id", ids) : Promise.resolve({ data: [], error: null }),
-      Promise.all(ids.map(async (id: string) => {
-        const { data } = await supabaseAdmin.auth.admin.getUserById(id);
-        return [id, data?.user?.email ?? ""] as const;
-      })),
-    ]);
-    if (rolesRes.error) throw new Error(rolesRes.error.message);
-    const roles = rolesRes.data as { user_id: string; role: string }[];
-    const emails: Record<string, string> = Object.fromEntries(emailPairs);
-
-    const rolesByUser: Record<string, Role> = {};
-    for (const r of roles ?? []) rolesByUser[r.user_id] = r.role as Role;
-
+    // Uma única consulta traz perfil, papel e e-mail (a função do banco confere se quem pede é administrador).
+    const { data: rows, error } = await context.supabase.rpc("list_company_users");
+    if (error) throw new Error(error.message);
+    const users = rows ?? [];
+    const companyId = users[0]?.company_id;
+    const { data: invites, error: ie } = companyId
+      ? await context.supabase.from("invitations").select("id, email, role, status, expires_at, created_at")
+          .eq("company_id", companyId).order("created_at", { ascending: false })
+      : { data: [], error: null };
+    if (ie) throw new Error(ie.message);
     return {
-      users: (profiles ?? []).map((p: any) => ({
-        id: p.id,
-        full_name: p.full_name,
-        email: emails[p.id] ?? "",
-        role: rolesByUser[p.id] ?? null,
-        active: p.active,
-      })),
+      users: users.map((u) => ({ id: u.id, full_name: u.full_name, email: u.email ?? "", role: (u.role as Role | null) ?? null, active: u.active })),
       invitations: invites ?? [],
     };
   });

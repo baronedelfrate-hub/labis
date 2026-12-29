@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useMyRoles } from "@/hooks/useMyRoles";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useCompanyId } from "@/hooks/useCompanyId";
 import { ShieldAlert, AlertTriangle, Search, ArrowLeft } from "lucide-react";
 import { computeAgeMonths, findMatchingRange, type ReferenceRange } from "@/lib/exam-parameters";
@@ -52,7 +52,7 @@ function entryWarning(r: any): string | null {
 
 function ResultadosPage() {
   const qc = useQueryClient();
-  const { canEnterResults } = useMyRoles();
+  const canEnterResults = usePermissions().can("resultados.lancar");
   const companyId = useCompanyId();
   const [sector, setSector] = useState<string>("__all__");
   const [text, setText] = useState("");

@@ -18,7 +18,12 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Send, X, UserX, UserCheck } from "lucide-react";
+import { Plus, Send, X, UserX, UserCheck, ShieldCheck } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
+import { useCompanyId } from "@/hooks/useCompanyId";
+import { ALL_PERMISSIONS, PERMISSION_GROUPS, resolvePermissions } from "@/lib/permissions";
 import { toast } from "sonner";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 
@@ -45,6 +50,42 @@ function UsersPage() {
   const changeRoleFn = useServerFn(changeUserRole);
   const setActiveFn = useServerFn(setUserActive);
 
+  const companyId = useCompanyId();
+  const [permUser, setPermUser] = useState<{ id: string; name: string; role: Role | null } | null>(null);
+  const [permDraft, setPermDraft] = useState<string[]>([]);
+  const { data: customPerms = {} } = useQuery({
+    queryKey: ["company-user-permissions"],
+    enabled: isAdmin,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("user_permissions").select("user_id,permissions");
+      if (error) throw error;
+      return Object.fromEntries((data ?? []).map((r) => [r.user_id, r.permissions as string[]])) as Record<string, string[]>;
+    },
+  });
+  const openPerms = (u: { id: string; full_name?: string | null; email?: string; role: Role | null }) => {
+    setPermUser({ id: u.id, name: u.full_name || u.email || "usuário", role: u.role });
+    setPermDraft(resolvePermissions(u.role ? [u.role] : [], customPerms[u.id] ?? null));
+  };
+  const savePerms = useMutation({
+    mutationFn: async () => {
+      if (!permUser || !companyId) throw new Error("Empresa não identificada");
+      const { error } = await supabase.from("user_permissions").upsert(
+        { user_id: permUser.id, company_id: companyId, permissions: permDraft.filter((p) => ALL_PERMISSIONS.includes(p)) },
+        { onConflict: "user_id" });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Permissões gravadas"); setPermUser(null); qc.invalidateQueries({ queryKey: ["company-user-permissions"] }); qc.invalidateQueries({ queryKey: ["my-permissions"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const resetPerms = useMutation({
+    mutationFn: async () => {
+      if (!permUser) return;
+      const { error } = await supabase.from("user_permissions").delete().eq("user_id", permUser.id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Voltou ao modelo do papel"); setPermUser(null); qc.invalidateQueries({ queryKey: ["company-user-permissions"] }); qc.invalidateQueries({ queryKey: ["my-permissions"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>("recepcao");
@@ -133,7 +174,7 @@ function UsersPage() {
                   <TableHead>E-mail</TableHead>
                   <TableHead className="w-48">Papel</TableHead>
                   <TableHead className="w-24">Status</TableHead>
-                  <TableHead className="w-32 text-right">Ações</TableHead>
+                  <TableHead className="w-72 text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -159,6 +200,9 @@ function UsersPage() {
                         : <Badge variant="outline" className="text-muted-foreground">Inativo</Badge>}
                     </TableCell>
                     <TableCell className="text-right">
+                      <Button variant="ghost" size="sm" onClick={() => openPerms(u as any)} aria-label={`Permissões de ${u.full_name || u.email}`}>
+                        <ShieldCheck className="size-4 mr-1" />Permissões{customPerms[u.id] ? " •" : ""}
+                      </Button>
                       {u.active ? (
                         <Button variant="ghost" size="sm" onClick={() => setActive.mutate({ userId: u.id, active: false })}>
                           <UserX className="size-4 mr-1" />Desativar
@@ -217,6 +261,45 @@ function UsersPage() {
           </div>
         </section>
       </PageBody>
+
+      <Dialog open={!!permUser} onOpenChange={(o) => { if (!o) setPermUser(null); }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Permissões — {permUser?.name}</DialogTitle>
+            <DialogDescription>
+              Marque o que este usuário pode fazer. {permUser?.role === "admin" ? "Administrador sempre tem todas as permissões." : "Sem personalização, vale o modelo do papel."}
+            </DialogDescription>
+          </DialogHeader>
+          <Tabs defaultValue={PERMISSION_GROUPS[0].title}>
+            <TabsList className="flex-wrap h-auto">
+              {PERMISSION_GROUPS.map((g) => <TabsTrigger key={g.title} value={g.title}>{g.title}</TabsTrigger>)}
+            </TabsList>
+            {PERMISSION_GROUPS.map((g) => (
+              <TabsContent key={g.title} value={g.title} className="space-y-2 pt-2">
+                {g.items.map((it) => (
+                  <label key={it.key} className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      disabled={permUser?.role === "admin"}
+                      checked={permDraft.includes(it.key)}
+                      onCheckedChange={(v) => setPermDraft((d) => v ? [...new Set([...d, it.key])] : d.filter((x) => x !== it.key))}
+                    />
+                    {it.label}
+                  </label>
+                ))}
+              </TabsContent>
+            ))}
+          </Tabs>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={permUser?.role === "admin"} onClick={() => setPermDraft(ALL_PERMISSIONS)}>Marcar todos</Button>
+            <Button type="button" variant="outline" size="sm" disabled={permUser?.role === "admin"} onClick={() => setPermDraft([])}>Desmarcar</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={permUser?.role === "admin" || resetPerms.isPending} onClick={() => resetPerms.mutate()}>Voltar ao modelo do papel</Button>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPermUser(null)}>Cancelar</Button>
+            <Button disabled={permUser?.role === "admin" || savePerms.isPending} onClick={() => savePerms.mutate()}>Gravar permissões</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
         <DialogContent>

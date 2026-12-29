@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { useMyRoles } from "@/hooks/useMyRoles";
+import { usePermissions } from "@/hooks/usePermissions";
 import { ShieldAlert, CheckCheck, AlertTriangle, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { getFlag, isPanic, flagLabel, type ResultFlag } from "@/lib/result-flags";
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/liberacao")({
 
 function LiberacaoPage() {
   const qc = useQueryClient();
-  const { canRelease } = useMyRoles();
+  const canRelease = usePermissions().can("resultados.liberar");
   const [reviewerByOrder, setReviewerByOrder] = useState<Record<string, string>>({});
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [returning, setReturning] = useState<{ id: string; label: string } | null>(null);

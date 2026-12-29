@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 export type AppRole = "admin" | "recepcao" | "tecnico" | "bioquimico";
 
 export function useMyRoles() {
-  const { data } = useQuery({
+  const { data, isSuccess } = useQuery({
     queryKey: ["my-roles"],
     staleTime: 60_000,
     queryFn: async () => {
@@ -20,6 +20,7 @@ export function useMyRoles() {
   });
   const roles = data ?? [];
   return {
+    loaded: isSuccess,
     roles,
     isAdmin: roles.includes("admin"),
     isBioquimico: roles.includes("bioquimico"),

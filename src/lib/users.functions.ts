@@ -178,43 +178,9 @@ export const changeUserRole = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const companyId = await getCompanyId(context);
-
-    // Target must be in same company
-    const { data: target, error: te } = await context.supabase
-      .from("profiles")
-      .select("id, company_id")
-      .eq("id", data.userId)
-      .single();
-    if (te) throw new Error(te.message);
-    if (target.company_id !== companyId) throw new Error("Usuário de outra empresa");
-
-    // If demoting the only admin, block
-    if (data.role !== "admin") {
-      const { data: current } = await context.supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", data.userId)
-        .maybeSingle();
-      if (current?.role === "admin") {
-        if ((await countActiveAdmins(context, companyId)) <= 1) {
-          throw new Error("Não é possível remover o único administrador da empresa");
-        }
-      }
-    }
-
-    // Troca o papel SEM ficar sem papel em nenhum momento: grava o novo primeiro e só depois remove os outros.
-    // (Antes apagava tudo e depois inseria: se a inserção falhasse, ou se o administrador trocasse o próprio
-    // papel, o usuário ficava sem papel nenhum e perdia o acesso.)
-    const { data: existing, error: le } = await context.supabase.from("user_roles").select("role").eq("user_id", data.userId);
-    if (le) throw new Error(le.message);
-    if (!(existing ?? []).some((r: { role: string }) => r.role === data.role)) {
-      const { error: ie } = await context.supabase.from("user_roles").insert({ user_id: data.userId, role: data.role });
-      if (ie) throw new Error(ie.message);
-    }
-    const { error: de } = await context.supabase.from("user_roles").delete().eq("user_id", data.userId).neq("role", data.role);
-    if (de) throw new Error(de.message);
+    // Uma única chamada ao banco: confere administrador, empresa e "único administrador" e troca o papel de forma atômica.
+    const { error } = await context.supabase.rpc("change_user_role", { _user_id: data.userId, _role: data.role });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
 

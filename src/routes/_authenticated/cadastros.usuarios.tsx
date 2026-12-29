@@ -24,7 +24,6 @@ import { Plus, Send, X, UserX, UserCheck, ShieldCheck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { ALL_PERMISSIONS, PERMISSION_GROUPS, resolvePermissions } from "@/lib/permissions";
 import { toast } from "sonner";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 
@@ -67,19 +66,8 @@ function UsersPage() {
 
   const companyId = useCompanyId();
   const [permUser, setPermUser] = useState<{ id: string; name: string; role: Role | null } | null>(null);
-  const [permDraft, setPermDraft] = useState<string[]>([]);
-  const { data: customPerms = {} } = useQuery({
-    queryKey: ["company-user-permissions"],
-    enabled: isAdmin,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("user_permissions").select("user_id,permissions");
-      if (error) throw error;
-      return Object.fromEntries((data ?? []).map((r) => [r.user_id, r.permissions as string[]])) as Record<string, string[]>;
-    },
-  });
   const openPerms = (u: { id: string; full_name?: string | null; email?: string; role: Role | null }) => {
     setPermUser({ id: u.id, name: u.full_name || u.email || "usuário", role: u.role });
-    setPermDraft(resolvePermissions(u.role ? [u.role] : [], customPerms[u.id] ?? null));
   };
   const { data: signature = null } = useQuery({
     queryKey: ["user-signature", permUser?.id],
@@ -124,26 +112,6 @@ function UsersPage() {
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Assinatura removida"); qc.invalidateQueries({ queryKey: ["user-signature", permUser?.id] }); },
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const savePerms = useMutation({
-    mutationFn: async () => {
-      if (!permUser || !companyId) throw new Error("Empresa não identificada");
-      const { error } = await supabase.from("user_permissions").upsert(
-        { user_id: permUser.id, company_id: companyId, permissions: permDraft.filter((p) => ALL_PERMISSIONS.includes(p)) },
-        { onConflict: "user_id" });
-      if (error) throw error;
-    },
-    onSuccess: () => { toast.success("Permissões gravadas"); setPermUser(null); qc.invalidateQueries({ queryKey: ["company-user-permissions"] }); qc.invalidateQueries({ queryKey: ["my-permissions"] }); },
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const resetPerms = useMutation({
-    mutationFn: async () => {
-      if (!permUser) return;
-      const { error } = await supabase.from("user_permissions").delete().eq("user_id", permUser.id);
-      if (error) throw error;
-    },
-    onSuccess: () => { toast.success("Voltou ao modelo do papel"); setPermUser(null); qc.invalidateQueries({ queryKey: ["company-user-permissions"] }); qc.invalidateQueries({ queryKey: ["my-permissions"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -282,8 +250,8 @@ function UsersPage() {
                       {isLocalEmail(u.email) && (
                         <Button variant="ghost" size="sm" onClick={() => { setPwdUser({ id: u.id, name: u.full_name || localUsername(u.email) }); setNewPwd(""); }}>Senha</Button>
                       )}
-                      <Button variant="ghost" size="sm" onClick={() => openPerms(u as any)} aria-label={`Permissões de ${u.full_name || u.email}`}>
-                        <ShieldCheck className="size-4 mr-1" />Permissões{customPerms[u.id] ? " •" : ""}
+                      <Button variant="ghost" size="sm" onClick={() => openPerms(u as any)} aria-label={`Assinatura de ${u.full_name || u.email}`}>
+                        <ShieldCheck className="size-4 mr-1" />Assinatura
                       </Button>
                       {u.active ? (
                         <Button variant="ghost" size="sm" onClick={() => setActive.mutate({ userId: u.id, active: false })}>
@@ -388,58 +356,32 @@ function UsersPage() {
       </Dialog>
 
       <Dialog open={!!permUser} onOpenChange={(o) => { if (!o) setPermUser(null); }}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Permissões e assinatura — {permUser?.name}</DialogTitle>
+            <DialogTitle>Assinatura — {permUser?.name}</DialogTitle>
             <DialogDescription>
-              Marque o que este usuário pode fazer. {permUser?.role === "admin" ? "Administrador sempre tem todas as permissões." : "Sem personalização, vale o modelo do papel."}
+              O que cada usuário pode fazer é definido pelo papel dele, em Papéis e permissões.
             </DialogDescription>
           </DialogHeader>
-          <Tabs defaultValue={PERMISSION_GROUPS[0].title}>
-            <TabsList className="flex-wrap h-auto">
-              {PERMISSION_GROUPS.map((g) => <TabsTrigger key={g.title} value={g.title}>{g.title}</TabsTrigger>)}
-              <TabsTrigger value="assinatura">Assinatura</TabsTrigger>
-            </TabsList>
-            {PERMISSION_GROUPS.map((g) => (
-              <TabsContent key={g.title} value={g.title} className="space-y-2 pt-2">
-                {g.items.map((it) => (
-                  <label key={it.key} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      disabled={permUser?.role === "admin"}
-                      checked={permDraft.includes(it.key)}
-                      onCheckedChange={(v) => setPermDraft((d) => v ? [...new Set([...d, it.key])] : d.filter((x) => x !== it.key))}
-                    />
-                    {it.label}
-                  </label>
-                ))}
-              </TabsContent>
-            ))}
-            <TabsContent value="assinatura" className="space-y-3 pt-2">
-              <p className="text-sm text-muted-foreground">Imagem da assinatura impressa no laudo quando este usuário libera os resultados.</p>
-              <div className="flex h-24 items-center justify-center rounded-md border bg-white">
-                {signature ? <img src={signature} alt="Assinatura" className="max-h-20 max-w-full object-contain" /> : <span className="text-xs text-muted-foreground">Sem assinatura cadastrada</span>}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button asChild variant="outline" size="sm" disabled={saveSignature.isPending}>
-                  <label className="cursor-pointer">
-                    {signature ? "Trocar imagem" : "Incluir imagem"}
-                    <input type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Arquivo da assinatura"
-                      onChange={(e) => { const f = e.target.files?.[0]; if (f) saveSignature.mutate(f); e.target.value = ""; }} />
-                  </label>
-                </Button>
-                {signature && <Button variant="ghost" size="sm" disabled={removeSignature.isPending} onClick={() => removeSignature.mutate()}>Excluir imagem</Button>}
-              </div>
-              <p className="text-xs text-muted-foreground">Use PNG com fundo transparente ou branco. A imagem é reduzida automaticamente.</p>
-            </TabsContent>
-          </Tabs>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={permUser?.role === "admin"} onClick={() => setPermDraft(ALL_PERMISSIONS)}>Marcar todos</Button>
-            <Button type="button" variant="outline" size="sm" disabled={permUser?.role === "admin"} onClick={() => setPermDraft([])}>Desmarcar</Button>
-            <Button type="button" variant="ghost" size="sm" disabled={permUser?.role === "admin" || resetPerms.isPending} onClick={() => resetPerms.mutate()}>Voltar ao modelo do papel</Button>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">Imagem da assinatura impressa no laudo quando este usuário libera os resultados.</p>
+            <div className="flex h-24 items-center justify-center rounded-md border bg-white">
+              {signature ? <img src={signature} alt="Assinatura" className="max-h-20 max-w-full object-contain" /> : <span className="text-xs text-muted-foreground">Sem assinatura cadastrada</span>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline" size="sm" disabled={saveSignature.isPending}>
+                <label className="cursor-pointer">
+                  {signature ? "Trocar imagem" : "Incluir imagem"}
+                  <input type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Arquivo da assinatura"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) saveSignature.mutate(f); e.target.value = ""; }} />
+                </label>
+              </Button>
+              {signature && <Button variant="ghost" size="sm" disabled={removeSignature.isPending} onClick={() => removeSignature.mutate()}>Excluir imagem</Button>}
+            </div>
+            <p className="text-xs text-muted-foreground">Use PNG com fundo transparente ou branco. A imagem é reduzida automaticamente.</p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPermUser(null)}>Cancelar</Button>
-            <Button disabled={permUser?.role === "admin" || savePerms.isPending} onClick={() => savePerms.mutate()}>Gravar permissões</Button>
+            <Button variant="outline" onClick={() => setPermUser(null)}>Fechar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,4 +1,4 @@
-// Permissões por usuário (como no XLAB). O papel serve de modelo; o administrador pode personalizar cada usuário.
+// Permissões por papel. O administrador de cada empresa edita o que cada papel pode fazer (tela Papéis e permissões).
 export type Role = "admin" | "recepcao" | "tecnico" | "bioquimico";
 
 export const PERMISSION_GROUPS: { title: string; items: { key: string; label: string }[] }[] = [
@@ -33,7 +33,7 @@ export const ALL_PERMISSIONS: string[] = PERMISSION_GROUPS.flatMap((g) => g.item
 const BASE = ["pedidos.ver", "pedidos.criar", "coleta.usar", "apoio.usar", "diario.ver",
   "cadastros.pacientes", "cadastros.medicos", "cadastros.convenios", "cadastros.exames", "cadastros.outros"];
 
-// Modelo de cada papel = o que o papel já podia fazer antes das permissões por usuário.
+// Modelo padrão de cada papel (vale enquanto a empresa não gravar uma lista própria).
 export const ROLE_TEMPLATES: Record<Role, string[]> = {
   admin: ALL_PERMISSIONS,
   recepcao: [...BASE, "pedidos.editar", "pedidos.excluir", "financeiro.ver"],
@@ -47,10 +47,18 @@ export function templateFor(roles: Role[]): string[] {
   return ALL_PERMISSIONS.filter((p) => set.has(p));
 }
 
-/** Administrador: tudo. Com permissões personalizadas: só elas. Senão: o modelo do papel. */
-export function resolvePermissions(roles: Role[], custom: string[] | null | undefined): string[] {
+/**
+ * Administrador: tudo. Demais papéis: para cada papel vale a lista gravada pela empresa (role_permissions);
+ * papel sem lista gravada usa o modelo padrão. Com vários papéis, vale a soma.
+ */
+export function resolvePermissions(roles: Role[], saved: { role: Role; permissions: string[] }[] | null | undefined): string[] {
   if (roles.includes("admin")) return ALL_PERMISSIONS;
-  return custom ? custom.filter((p) => ALL_PERMISSIONS.includes(p)) : templateFor(roles);
+  const set = new Set<string>();
+  for (const r of roles) {
+    const row = (saved ?? []).find((x) => x.role === r);
+    for (const p of row ? row.permissions : ROLE_TEMPLATES[r] ?? []) set.add(p);
+  }
+  return ALL_PERMISSIONS.filter((p) => set.has(p));
 }
 
 // Qual permissão cada tela exige (o mais específico primeiro). Telas só de administrador ficam fora.

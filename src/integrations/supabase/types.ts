@@ -1974,6 +1974,13 @@ export type Database = {
         Update: { company_id?: string; permissions?: string[]; updated_at?: string; updated_by?: string | null; user_id?: string }
         Relationships: []
       }
+
+      role_permissions: {
+        Row: { company_id: string; permissions: string[]; updated_at: string; updated_by: string | null; role: Database["public"]["Enums"]["app_role"] }
+        Insert: { company_id: string; permissions?: string[]; updated_at?: string; updated_by?: string | null; role: Database["public"]["Enums"]["app_role"] }
+        Update: { company_id?: string; permissions?: string[]; updated_at?: string; updated_by?: string | null; role?: Database["public"]["Enums"]["app_role"] }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -2176,6 +2183,7 @@ export type Database = {
     Functions: {
       get_user_company_id: { Args: never; Returns: string }
       platform_is_admin: { Args: never; Returns: boolean }
+      change_user_role: { Args: { _user_id: string; _role: Database["public"]["Enums"]["app_role"] }; Returns: undefined }
       list_company_users: { Args: never; Returns: { id: string; full_name: string | null; active: boolean; role: string | null; email: string; company_id: string }[] }
       my_license: { Args: never; Returns: { company_name: string; license_status: string; expires_at: string | null; max_users: number | null; license_ok: boolean; days_left: number | null; is_platform_admin: boolean }[] }
       platform_list_companies: { Args: never; Returns: { id: string; name: string; license_status: string; license_expires_at: string | null; max_users: number | null; active: boolean; created_at: string; users_active: number; orders_total: number; last_order_at: string | null; admin_email: string | null; login_code: string }[] }

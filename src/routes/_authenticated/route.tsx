@@ -157,6 +157,13 @@ function AuthedLayout() {
                 <UserCog className="size-4" />Usuários
                 {isActive("/cadastros/usuarios") && <ChevronRight className="ml-auto size-3.5 opacity-60" />}
               </Link>
+              <Link to="/cadastros/permissoes" className={cn(
+                "flex items-center gap-2 px-3 py-2 rounded-md transition-colors",
+                isActive("/cadastros/permissoes") ? "bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60",
+              )}>
+                <ShieldCheck className="size-4" />Papéis e permissões
+                {isActive("/cadastros/permissoes") && <ChevronRight className="ml-auto size-3.5 opacity-60" />}
+              </Link>
               <Link to="/configuracoes" className={cn(
                 "flex items-center gap-2 px-3 py-2 rounded-md transition-colors",
                 isActive("/configuracoes") ? "bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60",

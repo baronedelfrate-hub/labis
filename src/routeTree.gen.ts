@@ -29,6 +29,7 @@ import { Route as AuthenticatedCadastrosGruposExamesRouteImport } from './routes
 import { Route as AuthenticatedCadastrosLaboratoriosApoioRouteImport } from './routes/_authenticated/cadastros.laboratorios-apoio'
 import { Route as AuthenticatedCadastrosMedicosRouteImport } from './routes/_authenticated/cadastros.medicos'
 import { Route as AuthenticatedCadastrosPacientesRouteImport } from './routes/_authenticated/cadastros.pacientes'
+import { Route as AuthenticatedCadastrosPermissoesRouteImport } from './routes/_authenticated/cadastros.permissoes'
 import { Route as AuthenticatedCadastrosTabelasPrecoRouteImport } from './routes/_authenticated/cadastros.tabelas-preco'
 import { Route as AuthenticatedCadastrosTextosModeloRouteImport } from './routes/_authenticated/cadastros.textos-modelo'
 import { Route as AuthenticatedCadastrosUnidadesRouteImport } from './routes/_authenticated/cadastros.unidades'
@@ -153,6 +154,12 @@ const AuthenticatedCadastrosPacientesRoute =
   AuthenticatedCadastrosPacientesRouteImport.update({
     id: '/cadastros/pacientes',
     path: '/cadastros/pacientes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCadastrosPermissoesRoute =
+  AuthenticatedCadastrosPermissoesRouteImport.update({
+    id: '/cadastros/permissoes',
+    path: '/cadastros/permissoes',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedCadastrosTabelasPrecoRoute =
@@ -287,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/cadastros/laboratorios-apoio': typeof AuthenticatedCadastrosLaboratoriosApoioRoute
   '/cadastros/medicos': typeof AuthenticatedCadastrosMedicosRoute
   '/cadastros/pacientes': typeof AuthenticatedCadastrosPacientesRoute
+  '/cadastros/permissoes': typeof AuthenticatedCadastrosPermissoesRoute
   '/cadastros/tabelas-preco': typeof AuthenticatedCadastrosTabelasPrecoRoute
   '/cadastros/textos-modelo': typeof AuthenticatedCadastrosTextosModeloRoute
   '/cadastros/unidades': typeof AuthenticatedCadastrosUnidadesRoute
@@ -327,6 +335,7 @@ export interface FileRoutesByTo {
   '/cadastros/laboratorios-apoio': typeof AuthenticatedCadastrosLaboratoriosApoioRoute
   '/cadastros/medicos': typeof AuthenticatedCadastrosMedicosRoute
   '/cadastros/pacientes': typeof AuthenticatedCadastrosPacientesRoute
+  '/cadastros/permissoes': typeof AuthenticatedCadastrosPermissoesRoute
   '/cadastros/tabelas-preco': typeof AuthenticatedCadastrosTabelasPrecoRoute
   '/cadastros/textos-modelo': typeof AuthenticatedCadastrosTextosModeloRoute
   '/cadastros/unidades': typeof AuthenticatedCadastrosUnidadesRoute
@@ -369,6 +378,7 @@ export interface FileRoutesById {
   '/_authenticated/cadastros/laboratorios-apoio': typeof AuthenticatedCadastrosLaboratoriosApoioRoute
   '/_authenticated/cadastros/medicos': typeof AuthenticatedCadastrosMedicosRoute
   '/_authenticated/cadastros/pacientes': typeof AuthenticatedCadastrosPacientesRoute
+  '/_authenticated/cadastros/permissoes': typeof AuthenticatedCadastrosPermissoesRoute
   '/_authenticated/cadastros/tabelas-preco': typeof AuthenticatedCadastrosTabelasPrecoRoute
   '/_authenticated/cadastros/textos-modelo': typeof AuthenticatedCadastrosTextosModeloRoute
   '/_authenticated/cadastros/unidades': typeof AuthenticatedCadastrosUnidadesRoute
@@ -411,6 +421,7 @@ export interface FileRouteTypes {
     | '/cadastros/laboratorios-apoio'
     | '/cadastros/medicos'
     | '/cadastros/pacientes'
+    | '/cadastros/permissoes'
     | '/cadastros/tabelas-preco'
     | '/cadastros/textos-modelo'
     | '/cadastros/unidades'
@@ -451,6 +462,7 @@ export interface FileRouteTypes {
     | '/cadastros/laboratorios-apoio'
     | '/cadastros/medicos'
     | '/cadastros/pacientes'
+    | '/cadastros/permissoes'
     | '/cadastros/tabelas-preco'
     | '/cadastros/textos-modelo'
     | '/cadastros/unidades'
@@ -492,6 +504,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cadastros/laboratorios-apoio'
     | '/_authenticated/cadastros/medicos'
     | '/_authenticated/cadastros/pacientes'
+    | '/_authenticated/cadastros/permissoes'
     | '/_authenticated/cadastros/tabelas-preco'
     | '/_authenticated/cadastros/textos-modelo'
     | '/_authenticated/cadastros/unidades'
@@ -666,6 +679,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCadastrosPacientesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/cadastros/permissoes': {
+      id: '/_authenticated/cadastros/permissoes'
+      path: '/cadastros/permissoes'
+      fullPath: '/cadastros/permissoes'
+      preLoaderRoute: typeof AuthenticatedCadastrosPermissoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/cadastros/tabelas-preco': {
       id: '/_authenticated/cadastros/tabelas-preco'
       path: '/cadastros/tabelas-preco'
@@ -818,6 +838,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCadastrosLaboratoriosApoioRoute: typeof AuthenticatedCadastrosLaboratoriosApoioRoute
   AuthenticatedCadastrosMedicosRoute: typeof AuthenticatedCadastrosMedicosRoute
   AuthenticatedCadastrosPacientesRoute: typeof AuthenticatedCadastrosPacientesRoute
+  AuthenticatedCadastrosPermissoesRoute: typeof AuthenticatedCadastrosPermissoesRoute
   AuthenticatedCadastrosTabelasPrecoRoute: typeof AuthenticatedCadastrosTabelasPrecoRoute
   AuthenticatedCadastrosTextosModeloRoute: typeof AuthenticatedCadastrosTextosModeloRoute
   AuthenticatedCadastrosUnidadesRoute: typeof AuthenticatedCadastrosUnidadesRoute
@@ -854,6 +875,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedCadastrosLaboratoriosApoioRoute,
   AuthenticatedCadastrosMedicosRoute: AuthenticatedCadastrosMedicosRoute,
   AuthenticatedCadastrosPacientesRoute: AuthenticatedCadastrosPacientesRoute,
+  AuthenticatedCadastrosPermissoesRoute: AuthenticatedCadastrosPermissoesRoute,
   AuthenticatedCadastrosTabelasPrecoRoute:
     AuthenticatedCadastrosTabelasPrecoRoute,
   AuthenticatedCadastrosTextosModeloRoute:

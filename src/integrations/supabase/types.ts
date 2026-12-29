@@ -1905,6 +1905,12 @@ export type Database = {
           },
         ]
       }
+      user_signatures: {
+        Row: { company_id: string; image: string; updated_at: string; updated_by: string | null; user_id: string }
+        Insert: { company_id: string; image: string; updated_at?: string; updated_by?: string | null; user_id: string }
+        Update: { company_id?: string; image?: string; updated_at?: string; updated_by?: string | null; user_id?: string }
+        Relationships: []
+      }
       user_permissions: {
         Row: { company_id: string; permissions: string[]; updated_at: string; updated_by: string | null; user_id: string }
         Insert: { company_id: string; permissions?: string[]; updated_at?: string; updated_by?: string | null; user_id: string }

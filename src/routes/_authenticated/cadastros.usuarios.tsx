@@ -66,6 +66,51 @@ function UsersPage() {
     setPermUser({ id: u.id, name: u.full_name || u.email || "usuário", role: u.role });
     setPermDraft(resolvePermissions(u.role ? [u.role] : [], customPerms[u.id] ?? null));
   };
+  const { data: signature = null } = useQuery({
+    queryKey: ["user-signature", permUser?.id],
+    enabled: !!permUser,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("user_signatures").select("image").eq("user_id", permUser!.id).maybeSingle();
+      if (error) throw error;
+      return (data?.image as string | undefined) ?? null;
+    },
+  });
+  // Reduz a imagem (máx. 480x160) e guarda como PNG pequeno
+  const readSignature = (file: File) => new Promise<string>((resolve, reject) => {
+    if (!file.type.startsWith("image/")) return reject(new Error("Escolha um arquivo de imagem (PNG ou JPG)"));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 480 / img.width, 160 / img.height);
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const out = c.toDataURL("image/png");
+      out.length > 280000 ? reject(new Error("Imagem muito grande. Use uma assinatura mais simples.")) : resolve(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Não foi possível ler a imagem")); };
+    img.src = url;
+  });
+  const saveSignature = useMutation({
+    mutationFn: async (file: File) => {
+      if (!permUser || !companyId) throw new Error("Empresa não identificada");
+      const image = await readSignature(file);
+      const { error } = await supabase.from("user_signatures").upsert({ user_id: permUser.id, company_id: companyId, image }, { onConflict: "user_id" });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Assinatura gravada"); qc.invalidateQueries({ queryKey: ["user-signature", permUser?.id] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const removeSignature = useMutation({
+    mutationFn: async () => {
+      if (!permUser) return;
+      const { error } = await supabase.from("user_signatures").delete().eq("user_id", permUser.id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Assinatura removida"); qc.invalidateQueries({ queryKey: ["user-signature", permUser?.id] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const savePerms = useMutation({
     mutationFn: async () => {
       if (!permUser || !companyId) throw new Error("Empresa não identificada");
@@ -265,7 +310,7 @@ function UsersPage() {
       <Dialog open={!!permUser} onOpenChange={(o) => { if (!o) setPermUser(null); }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Permissões — {permUser?.name}</DialogTitle>
+            <DialogTitle>Permissões e assinatura — {permUser?.name}</DialogTitle>
             <DialogDescription>
               Marque o que este usuário pode fazer. {permUser?.role === "admin" ? "Administrador sempre tem todas as permissões." : "Sem personalização, vale o modelo do papel."}
             </DialogDescription>
@@ -273,6 +318,7 @@ function UsersPage() {
           <Tabs defaultValue={PERMISSION_GROUPS[0].title}>
             <TabsList className="flex-wrap h-auto">
               {PERMISSION_GROUPS.map((g) => <TabsTrigger key={g.title} value={g.title}>{g.title}</TabsTrigger>)}
+              <TabsTrigger value="assinatura">Assinatura</TabsTrigger>
             </TabsList>
             {PERMISSION_GROUPS.map((g) => (
               <TabsContent key={g.title} value={g.title} className="space-y-2 pt-2">
@@ -288,6 +334,23 @@ function UsersPage() {
                 ))}
               </TabsContent>
             ))}
+            <TabsContent value="assinatura" className="space-y-3 pt-2">
+              <p className="text-sm text-muted-foreground">Imagem da assinatura impressa no laudo quando este usuário libera os resultados.</p>
+              <div className="flex h-24 items-center justify-center rounded-md border bg-white">
+                {signature ? <img src={signature} alt="Assinatura" className="max-h-20 max-w-full object-contain" /> : <span className="text-xs text-muted-foreground">Sem assinatura cadastrada</span>}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" size="sm" disabled={saveSignature.isPending}>
+                  <label className="cursor-pointer">
+                    {signature ? "Trocar imagem" : "Incluir imagem"}
+                    <input type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Arquivo da assinatura"
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) saveSignature.mutate(f); e.target.value = ""; }} />
+                  </label>
+                </Button>
+                {signature && <Button variant="ghost" size="sm" disabled={removeSignature.isPending} onClick={() => removeSignature.mutate()}>Excluir imagem</Button>}
+              </div>
+              <p className="text-xs text-muted-foreground">Use PNG com fundo transparente ou branco. A imagem é reduzida automaticamente.</p>
+            </TabsContent>
           </Tabs>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" disabled={permUser?.role === "admin"} onClick={() => setPermDraft(ALL_PERMISSIONS)}>Marcar todos</Button>

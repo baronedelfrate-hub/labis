@@ -71,7 +71,12 @@ export const Route = createFileRoute("/api/public/portal-laudo")({
           .eq("id", (order as { company_id: string }).company_id)
           .maybeSingle();
 
-        return Response.json({ partial, order, items: items ?? [], results: results ?? [], resultValues: resultValues ?? [], settings, logoUrl, companyName: (company as { name?: string } | null)?.name ?? null });
+        const reviewerIds = Array.from(new Set(((results ?? []) as any[]).map((r) => r.reviewed_by).filter(Boolean))) as string[];
+        const { data: sigs } = reviewerIds.length
+          ? await supabaseAdmin.from("user_signatures").select("image").in("user_id", reviewerIds).eq("company_id", payload.company_id)
+          : { data: [] as { image: string }[] };
+        const signatures = ((sigs ?? []) as { image: string }[]).map((x) => x.image);
+        return Response.json({ partial, signatures, order, items: items ?? [], results: results ?? [], resultValues: resultValues ?? [], settings, logoUrl, companyName: (company as { name?: string } | null)?.name ?? null });
       },
     },
   },

@@ -828,6 +828,20 @@ export type Database = {
           unit_id: string | null
           updated_at: string
           cid10_code: string | null
+          solicitation_number: string | null
+          attendance_number: string | null
+          weight_kg: number | null
+          height_cm: number | null
+          last_menstruation: string | null
+          room: string | null
+          bed: string | null
+          plan_type: string | null
+          insurance_number: string | null
+          insurance_guide: string | null
+          insurance_password: string | null
+          insurance_password_valid: string | null
+          insurance_card_valid: string | null
+          insurance_holder: string | null
         }
         Insert: {
           daily_code?: string | null
@@ -855,6 +869,20 @@ export type Database = {
           unit_id?: string | null
           updated_at?: string
           cid10_code?: string | null
+          solicitation_number?: string | null
+          attendance_number?: string | null
+          weight_kg?: number | null
+          height_cm?: number | null
+          last_menstruation?: string | null
+          room?: string | null
+          bed?: string | null
+          plan_type?: string | null
+          insurance_number?: string | null
+          insurance_guide?: string | null
+          insurance_password?: string | null
+          insurance_password_valid?: string | null
+          insurance_card_valid?: string | null
+          insurance_holder?: string | null
         }
         Update: {
           daily_code?: string | null
@@ -882,6 +910,20 @@ export type Database = {
           unit_id?: string | null
           updated_at?: string
           cid10_code?: string | null
+          solicitation_number?: string | null
+          attendance_number?: string | null
+          weight_kg?: number | null
+          height_cm?: number | null
+          last_menstruation?: string | null
+          room?: string | null
+          bed?: string | null
+          plan_type?: string | null
+          insurance_number?: string | null
+          insurance_guide?: string | null
+          insurance_password?: string | null
+          insurance_password_valid?: string | null
+          insurance_card_valid?: string | null
+          insurance_holder?: string | null
         }
         Relationships: [
           {
@@ -946,6 +988,7 @@ export type Database = {
           state: string | null
           updated_at: string
           zip_code: string | null
+          cns: string | null
         }
         Insert: {
           address?: string | null
@@ -964,6 +1007,7 @@ export type Database = {
           state?: string | null
           updated_at?: string
           zip_code?: string | null
+          cns?: string | null
         }
         Update: {
           address?: string | null
@@ -982,6 +1026,7 @@ export type Database = {
           state?: string | null
           updated_at?: string
           zip_code?: string | null
+          cns?: string | null
         }
         Relationships: [
           {

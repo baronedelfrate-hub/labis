@@ -24,6 +24,21 @@ async function getCompanyId(ctx: { supabase: any; userId: string }): Promise<str
   return data.company_id as string;
 }
 
+
+// Quantos administradores ativos a empresa tem. user_roles não tem relação direta com profiles
+// (as duas apontam para auth.users), então a contagem é feita em duas consultas.
+async function countActiveAdmins(ctx: { supabase: any }, companyId: string): Promise<number> {
+  const { data: profs, error: pe } = await ctx.supabase
+    .from("profiles").select("id").eq("company_id", companyId).eq("active", true);
+  if (pe) throw new Error(pe.message);
+  const ids = (profs ?? []).map((p: { id: string }) => p.id);
+  if (!ids.length) return 0;
+  const { data: admins, error: ae } = await ctx.supabase
+    .from("user_roles").select("user_id").eq("role", "admin").in("user_id", ids);
+  if (ae) throw new Error(ae.message);
+  return admins?.length ?? 0;
+}
+
 // List users of current company (profiles + roles) and pending invitations
 export const listCompanyUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -194,14 +209,7 @@ export const changeUserRole = createServerFn({ method: "POST" })
         .eq("user_id", data.userId)
         .maybeSingle();
       if (current?.role === "admin") {
-        const { data: admins, error: ae } = await context.supabase
-          .from("user_roles")
-          .select("user_id, profiles!inner(company_id, active)")
-          .eq("role", "admin")
-          .eq("profiles.company_id", companyId)
-          .eq("profiles.active", true);
-        if (ae) throw new Error(ae.message);
-        if ((admins?.length ?? 0) <= 1) {
+        if ((await countActiveAdmins(context, companyId)) <= 1) {
           throw new Error("Não é possível remover o único administrador da empresa");
         }
       }
@@ -241,13 +249,7 @@ export const setUserActive = createServerFn({ method: "POST" })
         .eq("user_id", data.userId)
         .maybeSingle();
       if (current?.role === "admin") {
-        const { data: admins } = await context.supabase
-          .from("user_roles")
-          .select("user_id, profiles!inner(company_id, active)")
-          .eq("role", "admin")
-          .eq("profiles.company_id", companyId)
-          .eq("profiles.active", true);
-        if ((admins?.length ?? 0) <= 1) {
+        if ((await countActiveAdmins(context, companyId)) <= 1) {
           throw new Error("Não é possível desativar o único administrador da empresa");
         }
       }

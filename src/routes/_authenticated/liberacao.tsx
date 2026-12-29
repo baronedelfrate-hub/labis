@@ -67,14 +67,13 @@ function LiberacaoPage() {
     queryKey: ["reviewers"],
     enabled: canRelease,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("user_roles")
-        .select("user_id, role, profile:profiles(id, full_name, professional_council, professional_registration)")
-        .in("role", ["bioquimico", "admin"]);
+      const { data: roles } = await supabase.from("user_roles").select("user_id, role").in("role", ["bioquimico", "admin"]);
+      const ids = Array.from(new Set((roles ?? []).map((r: any) => r.user_id as string)));
+      const { data: profs } = ids.length
+        ? await supabase.from("profiles").select("id, full_name, professional_council, professional_registration").in("id", ids)
+        : { data: [] as any[] };
       const map = new Map<string, any>();
-      for (const r of (data ?? []) as any[]) {
-        if (r.profile) map.set(r.profile.id, r.profile);
-      }
+      for (const p of (profs ?? []) as any[]) map.set(p.id, p);
       return Array.from(map.values());
     },
   });

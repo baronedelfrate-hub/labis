@@ -185,6 +185,11 @@ function PortalLaudoPage() {
               <div>Emitido em {releasedAt.toLocaleString("pt-BR")}</div>
             </div>
             <div className="text-center min-w-[240px]">
+              {((data.signatures as string[] | undefined) ?? []).length > 0 && (
+                <div className="flex items-end justify-center gap-3 pb-1" style={{ breakInside: "avoid" }}>
+                  {(data.signatures as string[]).map((img, i) => <img key={i} src={img} alt="Assinatura" style={{ maxHeight: 56, maxWidth: 200, objectFit: "contain" }} />)}
+                </div>
+              )}
               <div className="border-t pt-1">
                 <div className="font-medium">{s.responsible_tech_name || "—"}</div>
                 <div className="text-muted-foreground">{s.responsible_tech_council || ""}</div>

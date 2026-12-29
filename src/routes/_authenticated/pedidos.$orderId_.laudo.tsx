@@ -83,7 +83,12 @@ function LaudoPage() {
           }
         }
       }
-      return { order, items: items ?? [], results: results ?? [], resultValues: resultValues ?? [], settings, previousByExam };
+      const reviewerIds = Array.from(new Set(((results ?? []) as any[]).map((r) => r.reviewed_by).filter(Boolean))) as string[];
+      const { data: sigs } = reviewerIds.length
+        ? await supabase.from("user_signatures").select("user_id,image").in("user_id", reviewerIds)
+        : { data: [] as { user_id: string; image: string }[] };
+      const signatures = ((sigs ?? []) as { user_id: string; image: string }[]).map((x) => x.image);
+      return { order, items: items ?? [], results: results ?? [], resultValues: resultValues ?? [], settings, previousByExam, signatures };
     },
   });
 
@@ -329,6 +334,11 @@ function LaudoPage() {
               <div>Emitido em {releasedAt.toLocaleString("pt-BR")}</div>
             </div>
             <div className="text-center min-w-[240px]">
+              {(data.signatures as string[]).length > 0 && (
+                <div className="flex items-end justify-center gap-3 pb-1" style={{ breakInside: "avoid" }}>
+                  {(data.signatures as string[]).map((img, i) => <img key={i} src={img} alt="Assinatura" style={{ maxHeight: 56, maxWidth: 200, objectFit: "contain" }} />)}
+                </div>
+              )}
               <div className="border-t pt-1">
                 <div className="font-medium">{s.responsible_tech_name || reviewers[0]?.full_name || "—"}</div>
                 <div className="text-muted-foreground">{s.responsible_tech_name ? (s.responsible_tech_council || "") : (reviewers[0] ? `${reviewers[0].professional_council ?? ""} ${reviewers[0].professional_registration ?? ""}`.trim() : "")}</div>

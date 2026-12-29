@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { BRAND, LOGIN_BG } from "@/lib/brand";
 import { LogoFull } from "@/components/Logo";
+import { localEmail } from "@/lib/local-login";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [{ title: "Acesso — DFLAB" }, { name: "description", content: "Acesso ao sistema laboratorial." }] }),
@@ -23,6 +24,9 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  // Login estilo Windows: "usuario" + código do laboratório (quando não há "@")
+  const [labCode, setLabCode] = useState(() => { try { return localStorage.getItem("dflab-lab-code") ?? ""; } catch { return ""; } });
+  const isUsername = email.trim() !== "" && !email.includes("@");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -33,9 +37,15 @@ function AuthPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    let loginEmail = email.trim();
+    if (!loginEmail.includes("@")) {
+      if (!labCode.trim()) { setLoading(false); return toast.error("Informe o código do laboratório"); }
+      loginEmail = localEmail(loginEmail, labCode);
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
     setLoading(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(/invalid login/i.test(error.message) ? "Usuário, senha ou código do laboratório incorretos" : error.message);
+    if (isUsername) { try { localStorage.setItem("dflab-lab-code", labCode.trim().toLowerCase()); } catch { /* ignora */ } }
     navigate({ to: "/dashboard", replace: true });
   };
 
@@ -77,7 +87,10 @@ function AuthPage() {
             </TabsList>
             <TabsContent value="login">
               <form onSubmit={handleLogin} className="space-y-4 mt-6">
-                <div className="space-y-2"><Label htmlFor="l-email">E-mail</Label><Input id="l-email" type="email" autoFocus required value={email} onChange={e => setEmail(e.target.value)} /></div>
+                <div className="space-y-2"><Label htmlFor="l-email">E-mail ou usuário</Label><Input id="l-email" type="text" autoCapitalize="none" autoCorrect="off" autoFocus required value={email} onChange={e => setEmail(e.target.value)} /></div>
+                {isUsername && (
+                  <div className="space-y-2"><Label htmlFor="l-lab">Código do laboratório</Label><Input id="l-lab" autoCapitalize="none" required value={labCode} onChange={e => setLabCode(e.target.value)} placeholder="o mesmo do endereço do portal" /></div>
+                )}
                 <div className="space-y-2"><Label htmlFor="l-pass">Senha</Label><Input id="l-pass" type="password" required value={password} onChange={e => setPassword(e.target.value)} /></div>
                 <Button type="submit" className="w-full" disabled={loading}>{loading ? "Entrando..." : "Entrar"}</Button>
               </form>

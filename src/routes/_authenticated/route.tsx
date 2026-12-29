@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useMyRoles } from "@/hooks/useMyRoles";
+import { usePermissions } from "@/hooks/usePermissions";
+import { permissionForPath } from "@/lib/permissions";
 import { LogoFull } from "@/components/Logo";
 import { useSupportSummary } from "@/hooks/useSupportReturns";
 import { HelpButton } from "@/components/HelpButton";
@@ -28,28 +30,28 @@ export const Route = createFileRoute("/_authenticated")({
 
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
-  { to: "/diario", label: "Diário", icon: FileText },
-  { to: "/pedidos/novo", label: "Novo pedido", icon: Plus, highlight: true },
+  { to: "/pedidos", label: "Pedidos", icon: ClipboardList, perm: "pedidos.ver" },
+  { to: "/diario", label: "Diário", icon: FileText, perm: "diario.ver" },
+  { to: "/pedidos/novo", label: "Novo pedido", icon: Plus, highlight: true, perm: "pedidos.criar" },
 ];
 
 const workflow = [
-  { to: "/coleta", label: "Coleta", icon: Beaker },
-  { to: "/resultados", label: "Resultados", icon: ClipboardCheck, requires: "canEnterResults" as const },
-  { to: "/liberacao", label: "Liberação", icon: CheckCheck, requires: "canRelease" as const },
-  { to: "/apoio", label: "Envio ao apoio", icon: Send },
+  { to: "/coleta", label: "Coleta", icon: Beaker, perm: "coleta.usar" },
+  { to: "/resultados", label: "Resultados", icon: ClipboardCheck, perm: "resultados.lancar" },
+  { to: "/liberacao", label: "Liberação", icon: CheckCheck, perm: "resultados.liberar" },
+  { to: "/apoio", label: "Envio ao apoio", icon: Send, perm: "apoio.usar" },
 ];
 
 const cadastros = [
-  { to: "/cadastros/pacientes", label: "Pacientes", icon: Users },
-  { to: "/cadastros/medicos", label: "Médicos", icon: Stethoscope },
-  { to: "/cadastros/convenios", label: "Convênios", icon: ShieldCheck },
-  { to: "/cadastros/unidades", label: "Unidades", icon: Building2 },
-  { to: "/cadastros/tabelas-preco", label: "Tabelas de preço", icon: Tags },
-  { to: "/cadastros/exames", label: "Exames", icon: TestTubes },
-  { to: "/cadastros/grupos-exames", label: "Grupos de exames", icon: Layers },
-  { to: "/cadastros/textos-modelo", label: "Textos-modelo", icon: FileText },
-  { to: "/cadastros/laboratorios-apoio", label: "Laboratórios de apoio", icon: Truck },
+  { to: "/cadastros/pacientes", label: "Pacientes", icon: Users, perm: "cadastros.pacientes" },
+  { to: "/cadastros/medicos", label: "Médicos", icon: Stethoscope, perm: "cadastros.medicos" },
+  { to: "/cadastros/convenios", label: "Convênios", icon: ShieldCheck, perm: "cadastros.convenios" },
+  { to: "/cadastros/unidades", label: "Unidades", icon: Building2, perm: "cadastros.outros" },
+  { to: "/cadastros/tabelas-preco", label: "Tabelas de preço", icon: Tags, perm: "cadastros.outros" },
+  { to: "/cadastros/exames", label: "Exames", icon: TestTubes, perm: "cadastros.exames" },
+  { to: "/cadastros/grupos-exames", label: "Grupos de exames", icon: Layers, perm: "cadastros.exames" },
+  { to: "/cadastros/textos-modelo", label: "Textos-modelo", icon: FileText, perm: "cadastros.outros" },
+  { to: "/cadastros/laboratorios-apoio", label: "Laboratórios de apoio", icon: Truck, perm: "cadastros.outros" },
 ];
 
 function AuthedLayout() {
@@ -60,6 +62,7 @@ function AuthedLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const isAdmin = useIsAdmin();
   const myRoles = useMyRoles();
+  const perms = usePermissions();
   const support = useSupportSummary();
 
   useEffect(() => {
@@ -78,6 +81,7 @@ function AuthedLayout() {
     navigate({ to: "/auth", replace: true });
   };
 
+  const neededPerm = permissionForPath(location.pathname);
   const isActive = (to: string) => location.pathname === to || (to !== "/dashboard" && location.pathname.startsWith(to));
 
   const sidebar = (
@@ -86,7 +90,7 @@ function AuthedLayout() {
           <LogoFull dark height={48} />
         </div>
         <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-1 text-sm">
-          {nav.map(item => (
+          {nav.filter(item => !item.perm || perms.can(item.perm)).map(item => (
             <Link key={item.to} to={item.to} className={cn(
               "flex items-center gap-2 px-3 py-2 rounded-md transition-colors",
               isActive(item.to) ? "bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60",
@@ -97,7 +101,7 @@ function AuthedLayout() {
           ))}
           <div className="pt-4 pb-1 px-3 text-[11px] uppercase tracking-wider text-sidebar-foreground/50">Fluxo</div>
           {workflow.map(item => {
-            if (item.requires && !myRoles[item.requires]) return null;
+            if (item.perm && !perms.can(item.perm)) return null;
             return (
               <Link key={item.to} to={item.to} className={cn(
                 "flex items-center gap-2 px-3 py-2 rounded-md transition-colors",
@@ -111,14 +115,14 @@ function AuthedLayout() {
               </Link>
             );
           })}
-          {(myRoles.isAdmin || myRoles.isRecepcao) && (
+          {(perms.can("financeiro.ver") || perms.can("financeiro.faturamento")) && (
             <>
               <div className="pt-4 pb-1 px-3 text-[11px] uppercase tracking-wider text-sidebar-foreground/50">Financeiro</div>
               {[
-                { to: "/financeiro", label: "Dashboard", icon: Wallet, show: myRoles.isAdmin || myRoles.isRecepcao },
-                { to: "/financeiro/convenios", label: "Convênios", icon: Landmark, show: myRoles.isAdmin },
-                { to: "/financeiro/lotes", label: "Lotes", icon: Receipt, show: myRoles.isAdmin },
-                { to: "/financeiro/relatorio", label: "Relatório de faturamento", icon: FileText, show: myRoles.isAdmin },
+                { to: "/financeiro", label: "Dashboard", icon: Wallet, show: perms.can("financeiro.ver") },
+                { to: "/financeiro/convenios", label: "Convênios", icon: Landmark, show: perms.can("financeiro.faturamento") },
+                { to: "/financeiro/lotes", label: "Lotes", icon: Receipt, show: perms.can("financeiro.faturamento") },
+                { to: "/financeiro/relatorio", label: "Relatório de faturamento", icon: FileText, show: perms.can("financeiro.faturamento") },
               ].filter(i => i.show).map(item => (
                 <Link key={item.to} to={item.to} className={cn(
                   "flex items-center gap-2 px-3 py-2 rounded-md transition-colors",
@@ -132,7 +136,7 @@ function AuthedLayout() {
           )}
           <div className="pt-4 pb-1 px-3 text-[11px] uppercase tracking-wider text-sidebar-foreground/50">Cadastros</div>
 
-          {cadastros.map(item => (
+          {cadastros.filter(item => perms.can(item.perm)).map(item => (
             <Link key={item.to} to={item.to} className={cn(
               "flex items-center gap-2 px-3 py-2 rounded-md transition-colors",
               isActive(item.to) ? "bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60",
@@ -191,7 +195,16 @@ function AuthedLayout() {
           <LogoFull dark height={36} />
         </header>
         <main className="flex-1 min-w-0 overflow-x-hidden pb-20 print:pb-0">
-          <Outlet />
+          {perms.ready && neededPerm && !perms.can(neededPerm) ? (
+            <div className="p-8">
+              <div className="mx-auto max-w-md rounded-md border bg-card p-6 text-center text-sm text-muted-foreground">
+                <div className="mb-1 text-base font-semibold text-foreground">Sem permissão</div>
+                Seu usuário não tem acesso a esta tela. Fale com o administrador do laboratório.
+              </div>
+            </div>
+          ) : (
+            <Outlet />
+          )}
         </main>
         <HelpButton />
       </div>

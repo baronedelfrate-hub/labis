@@ -25,7 +25,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { createPortalAccess, getPortalAccessInfo } from "@/lib/portal.functions";
 import { cn } from "@/lib/utils";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
-import { useMyRoles } from "@/hooks/useMyRoles";
+import { usePermissions } from "@/hooks/usePermissions";
 import { formatPatientAge } from "@/lib/age";
 import { EditOrderExamsDialog } from "@/components/EditOrderExamsDialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -66,7 +66,10 @@ function OrderDetail() {
   const [editExamsOpen, setEditExamsOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const navigate = useNavigate();
-  const { canEnterResults, isAdmin, isRecepcao } = useMyRoles();
+  const perms = usePermissions();
+  const canEnterResults = perms.can("resultados.lancar");
+  const canEditOrder = perms.can("pedidos.editar");
+  const canDeleteOrder = perms.can("pedidos.excluir");
   const qcOrder = useQueryClient();
   const undoDelivery = useMutation({
     mutationFn: async () => {
@@ -178,13 +181,13 @@ function OrderDetail() {
                 Etiquetas
               </Link>
             </Button>
-            {(isAdmin || isRecepcao) && o.status !== "cancelado" && !o.billing_batch_id && (
+            {canEditOrder && o.status !== "cancelado" && !o.billing_batch_id && (
               <Button variant="outline" onClick={() => setEditExamsOpen(true)}>
                 <ListPlus className="size-4 mr-1" />
                 Editar exames
               </Button>
             )}
-            {(isAdmin || isRecepcao) && (o.status === "aberto" || o.status === "cancelado") && !o.billing_batch_id && (
+            {canDeleteOrder && (o.status === "aberto" || o.status === "cancelado") && !o.billing_batch_id && (
               <Button variant="outline" className="text-destructive" onClick={() => setDeleteOpen(true)}>
                 <Trash2 className="size-4 mr-1" />
                 Excluir pedido

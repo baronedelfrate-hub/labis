@@ -4,8 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   listCompanyUsers, inviteUser, resendInvitation, revokeInvitation,
-  changeUserRole, setUserActive,
+  changeUserRole, setUserActive, createLocalUser, setLocalUserPassword,
 } from "@/lib/users.functions";
+import { isLocalEmail, localUsername } from "@/lib/local-login";
+import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import { PageHeader, PageBody } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,6 +51,16 @@ function UsersPage() {
   const revokeFn = useServerFn(revokeInvitation);
   const changeRoleFn = useServerFn(changeUserRole);
   const setActiveFn = useServerFn(setUserActive);
+  const createLocalFn = useServerFn(createLocalUser);
+  const setPasswordFn = useServerFn(setLocalUserPassword);
+  const { data: branding } = useCompanyBranding();
+  const [localOpen, setLocalOpen] = useState(false);
+  const [lName, setLName] = useState("");
+  const [lUser, setLUser] = useState("");
+  const [lPass, setLPass] = useState("");
+  const [lRole, setLRole] = useState<Role>("recepcao");
+  const [pwdUser, setPwdUser] = useState<{ id: string; name: string } | null>(null);
+  const [newPwd, setNewPwd] = useState("");
 
   const companyId = useCompanyId();
   const [permUser, setPermUser] = useState<{ id: string; name: string; role: Role | null } | null>(null);
@@ -158,6 +170,19 @@ function UsersPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const createLocal = useMutation({
+    mutationFn: () => createLocalFn({ data: { username: lUser, fullName: lName, password: lPass, role: lRole } }),
+    onSuccess: (r) => {
+      toast.success(`Usuário criado. Login: ${lUser.trim().toLowerCase()} · código do laboratório: ${r.loginCode}`);
+      setLocalOpen(false); setLName(""); setLUser(""); setLPass(""); setLRole("recepcao"); invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const setPassword = useMutation({
+    mutationFn: () => setPasswordFn({ data: { userId: pwdUser!.id, password: newPwd } }),
+    onSuccess: () => { toast.success("Senha alterada"); setPwdUser(null); setNewPwd(""); },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const resend = useMutation({
     mutationFn: (id: string) => resendFn({ data: { invitationId: id } }),
     onSuccess: () => { toast.success("Convite reenviado"); invalidate(); },
@@ -203,9 +228,14 @@ function UsersPage() {
         title="Usuários"
         description="Gestão de acesso da empresa"
         actions={
-          <Button onClick={() => setInviteOpen(true)}>
-            <Plus className="size-4 mr-1" />Convidar usuário
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setLocalOpen(true)}>
+              <Plus className="size-4 mr-1" />Criar usuário (sem e-mail)
+            </Button>
+            <Button onClick={() => setInviteOpen(true)}>
+              <Plus className="size-4 mr-1" />Convidar usuário
+            </Button>
+          </div>
         }
       />
       <PageBody>
@@ -227,7 +257,7 @@ function UsersPage() {
                 {data?.users.map((u) => (
                   <TableRow key={u.id}>
                     <TableCell>{u.full_name || "—"}</TableCell>
-                    <TableCell className="text-muted-foreground">{u.email}</TableCell>
+                    <TableCell className="text-muted-foreground">{isLocalEmail(u.email) ? `Usuário: ${localUsername(u.email)}` : u.email}</TableCell>
                     <TableCell>
                       <Select
                         value={u.role ?? undefined}
@@ -245,6 +275,9 @@ function UsersPage() {
                         : <Badge variant="outline" className="text-muted-foreground">Inativo</Badge>}
                     </TableCell>
                     <TableCell className="text-right">
+                      {isLocalEmail(u.email) && (
+                        <Button variant="ghost" size="sm" onClick={() => { setPwdUser({ id: u.id, name: u.full_name || localUsername(u.email) }); setNewPwd(""); }}>Senha</Button>
+                      )}
                       <Button variant="ghost" size="sm" onClick={() => openPerms(u as any)} aria-label={`Permissões de ${u.full_name || u.email}`}>
                         <ShieldCheck className="size-4 mr-1" />Permissões{customPerms[u.id] ? " •" : ""}
                       </Button>
@@ -306,6 +339,54 @@ function UsersPage() {
           </div>
         </section>
       </PageBody>
+
+      <Dialog open={localOpen} onOpenChange={setLocalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Criar usuário sem e-mail</DialogTitle>
+            <DialogDescription>
+              A pessoa entra com usuário e senha{branding?.slug ? <> e o código do laboratório <b>{branding.slug}</b></> : ""}. Para laboratórios que não usam e-mail.
+            </DialogDescription>
+          </DialogHeader>
+          {!branding?.slug && (
+            <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Defina primeiro o endereço do laboratório em Configurações (portal do paciente): ele é o código usado no login.
+            </div>
+          )}
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); createLocal.mutate(); }}>
+            <div className="space-y-1.5"><Label htmlFor="lu-name">Nome</Label><Input id="lu-name" required value={lName} onChange={(e) => setLName(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label htmlFor="lu-user">Usuário</Label><Input id="lu-user" required autoCapitalize="none" placeholder="ex.: maria" value={lUser} onChange={(e) => setLUser(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label htmlFor="lu-pass">Senha (mín. 6 caracteres)</Label><Input id="lu-pass" type="text" required minLength={6} autoComplete="off" value={lPass} onChange={(e) => setLPass(e.target.value)} /></div>
+            <div className="space-y-1.5">
+              <Label>Papel</Label>
+              <Select value={lRole} onValueChange={(v) => setLRole(v as Role)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{ROLES.map(r => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setLocalOpen(false)}>Cancelar</Button>
+              <Button type="submit" disabled={createLocal.isPending || !branding?.slug}>Criar usuário</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!pwdUser} onOpenChange={(o) => { if (!o) { setPwdUser(null); setNewPwd(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nova senha — {pwdUser?.name}</DialogTitle>
+            <DialogDescription>Defina a nova senha e informe à pessoa. Ela vale na próxima entrada.</DialogDescription>
+          </DialogHeader>
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setPassword.mutate(); }}>
+            <div className="space-y-1.5"><Label htmlFor="np">Nova senha (mín. 6 caracteres)</Label><Input id="np" type="text" required minLength={6} autoComplete="off" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} /></div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setPwdUser(null)}>Cancelar</Button>
+              <Button type="submit" disabled={setPassword.isPending}>Gravar senha</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!permUser} onOpenChange={(o) => { if (!o) setPermUser(null); }}>
         <DialogContent className="max-w-2xl">

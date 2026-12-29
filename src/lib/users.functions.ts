@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { LOCAL_DOMAIN_SUFFIX, localEmail } from "@/lib/local-login";
 
 type Role = "admin" | "recepcao" | "tecnico" | "bioquimico";
 
@@ -37,6 +38,20 @@ async function countActiveAdmins(ctx: { supabase: any }, companyId: string): Pro
     .from("user_roles").select("user_id").eq("role", "admin").in("user_id", ids);
   if (ae) throw new Error(ae.message);
   return admins?.length ?? 0;
+}
+
+
+async function assertUserLimit(ctx: { supabase: any }, companyId: string, ignoreEmail?: string) {
+  const { data: comp } = await ctx.supabase.from("companies").select("max_users").eq("id", companyId).maybeSingle();
+  const maxUsers = (comp as { max_users?: number | null } | null)?.max_users ?? null;
+  if (maxUsers === null) return;
+  const { count: activeUsers } = await ctx.supabase.from("profiles").select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("active", true);
+  let q = ctx.supabase.from("invitations").select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "pending");
+  if (ignoreEmail) q = q.not("email", "ilike", ignoreEmail);
+  const { count: pending } = await q;
+  if ((activeUsers ?? 0) + (pending ?? 0) >= maxUsers) {
+    throw new Error(`Limite de ${maxUsers} usuários da licença atingido. Fale com o suporte para ampliar.`);
+  }
 }
 
 // List users of current company (profiles + roles) and pending invitations
@@ -98,16 +113,7 @@ export const inviteUser = createServerFn({ method: "POST" })
     await assertAdmin(context);
     const companyId = await getCompanyId(context);
 
-    // Limite de usuários da licença (ativos + convites pendentes)
-    const { data: comp } = await context.supabase.from("companies").select("max_users").eq("id", companyId).maybeSingle();
-    const maxUsers = (comp as { max_users?: number | null } | null)?.max_users ?? null;
-    if (maxUsers !== null) {
-      const { count: activeUsers } = await context.supabase.from("profiles").select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("active", true);
-      const { count: pending } = await context.supabase.from("invitations").select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "pending").not("email", "ilike", data.email);
-      if ((activeUsers ?? 0) + (pending ?? 0) >= maxUsers) {
-        throw new Error(`Limite de ${maxUsers} usuários da licença atingido. Fale com o suporte para ampliar.`);
-      }
-    }
+    await assertUserLimit(context, companyId, data.email);
 
     // Prevent inviting an email that already belongs to a user of any company (basic check by auth)
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -278,5 +284,67 @@ export const setUserActive = createServerFn({ method: "POST" })
       ban_duration: data.active ? "none" : "876000h",
     });
 
+    return { ok: true };
+  });
+
+
+// Cria um usuário sem e-mail: nome de usuário + senha definidos pelo administrador.
+export const createLocalUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { username: string; fullName: string; password: string; role: Role }) => {
+    const username = (d?.username ?? "").trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw new Error("Usuário: 3 a 30 caracteres, só letras, números, ponto, hífen e sublinhado");
+    if (!d.fullName || d.fullName.trim().length < 2) throw new Error("Informe o nome da pessoa");
+    if (!d.password || d.password.length < 6) throw new Error("A senha precisa ter ao menos 6 caracteres");
+    if (!["admin", "recepcao", "tecnico", "bioquimico"].includes(d.role)) throw new Error("Papel inválido");
+    return { username, fullName: d.fullName.trim(), password: d.password, role: d.role };
+  })
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const companyId = await getCompanyId(context);
+    const { data: comp, error: ce } = await context.supabase.from("companies").select("portal_slug").eq("id", companyId).maybeSingle();
+    if (ce) throw new Error(ce.message);
+    const labCode = ((comp as { portal_slug?: string | null } | null)?.portal_slug ?? "").trim().toLowerCase();
+    if (!labCode) throw new Error("Defina antes o endereço do laboratório em Configurações (portal do paciente). Ele é o código usado no login dos usuários sem e-mail.");
+    const email = localEmail(data.username, labCode);
+    await assertUserLimit(context, companyId, email);
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // O gatilho de cadastro encaixa o novo usuário na empresa pelo convite pendente deste e-mail interno
+    await supabaseAdmin.from("invitations").update({ status: "revoked" }).eq("company_id", companyId).eq("status", "pending").ilike("email", email);
+    const { data: inv, error: ie } = await supabaseAdmin
+      .from("invitations").insert({ company_id: companyId, email, role: data.role }).select("id").single();
+    if (ie) throw new Error(ie.message);
+
+    const { error: ue } = await supabaseAdmin.auth.admin.createUser({
+      email, password: data.password, email_confirm: true, user_metadata: { full_name: data.fullName },
+    });
+    if (ue) {
+      await supabaseAdmin.from("invitations").update({ status: "revoked" }).eq("id", inv.id);
+      throw new Error(/already|registered|exists/i.test(ue.message) ? "Este nome de usuário já existe neste laboratório" : ue.message);
+    }
+    return { ok: true, loginCode: labCode };
+  });
+
+// Define uma nova senha para um usuário sem e-mail da própria empresa.
+export const setLocalUserPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { userId: string; password: string }) => {
+    if (!d?.userId) throw new Error("Usuário inválido");
+    if (!d.password || d.password.length < 6) throw new Error("A senha precisa ter ao menos 6 caracteres");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const companyId = await getCompanyId(context);
+    const { data: target, error: te } = await context.supabase.from("profiles").select("id, company_id").eq("id", data.userId).single();
+    if (te) throw new Error(te.message);
+    if (target.company_id !== companyId) throw new Error("Usuário de outra empresa");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: u, error: ge } = await supabaseAdmin.auth.admin.getUserById(data.userId);
+    if (ge || !u?.user) throw new Error("Usuário não encontrado");
+    if (!(u.user.email ?? "").endsWith(LOCAL_DOMAIN_SUFFIX)) throw new Error("Só é possível redefinir aqui a senha de usuários sem e-mail");
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });

@@ -90,10 +90,32 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const ASSET_RETRY_SCRIPT = `(function(){
+  var KEY="dflab:asset-retry";
+  window.addEventListener("error",function(e){
+    var t=e.target;
+    if(!t||t===window||!(t.tagName==="SCRIPT"||t.tagName==="LINK"))return;
+    var url=t.src||t.href||"";
+    if(url.indexOf("/assets/")===-1)return;
+    var n=0,last=0;
+    try{var v=JSON.parse(sessionStorage.getItem(KEY)||"{}");n=v.n||0;last=v.t||0;}catch(_){}
+    if(Date.now()-last>60000)n=0;
+    if(n>=2)return;
+    try{sessionStorage.setItem(KEY,JSON.stringify({n:n+1,t:Date.now()}));}catch(_){}
+    var done=function(){location.reload();};
+    try{fetch(url,{cache:"reload"}).then(done,done);}catch(_){done();}
+  },true);
+})();`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
-      <head><HeadContent /></head>
+      <head>
+        {/* Se um arquivo do sistema (/assets/...) falhar ao carregar (ex.: a página abriu no meio de uma atualização),
+            recarrega sozinha, no máximo 2 vezes seguidas. Precisa rodar antes dos scripts do app. */}
+        <script dangerouslySetInnerHTML={{ __html: ASSET_RETRY_SCRIPT }} />
+        <HeadContent />
+      </head>
       <body>{children}<Scripts /></body>
     </html>
   );

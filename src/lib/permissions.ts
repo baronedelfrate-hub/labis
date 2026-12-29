@@ -57,6 +57,7 @@ export function resolvePermissions(roles: Role[], custom: string[] | null | unde
 export const ROUTE_PERMISSIONS: [string, string][] = [
   ["/pedidos/novo", "pedidos.criar"],
   ["/pedidos", "pedidos.ver"],
+  ["/consulta", "pedidos.ver"],
   ["/coleta", "coleta.usar"],
   ["/resultados", "resultados.lancar"],
   ["/liberacao", "resultados.liberar"],

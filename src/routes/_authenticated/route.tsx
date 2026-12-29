@@ -5,7 +5,7 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/
 import {
   LayoutDashboard, ClipboardList, Plus, Users, Stethoscope,
   ShieldCheck, Building2, Tags, TestTubes, Layers, LogOut, ChevronRight, UserCog,
-  Beaker, ClipboardCheck, CheckCheck, Settings, Wallet, Landmark, Receipt, Menu, FileText, Truck, Send,
+  Beaker, ClipboardCheck, CheckCheck, Search, Settings, Wallet, Landmark, Receipt, Menu, FileText, Truck, Send,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ export const Route = createFileRoute("/_authenticated")({
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/pedidos", label: "Pedidos", icon: ClipboardList, perm: "pedidos.ver" },
+  { to: "/consulta", label: "Consulta", icon: Search, perm: "pedidos.ver" },
   { to: "/diario", label: "Diário", icon: FileText, perm: "diario.ver" },
   { to: "/pedidos/novo", label: "Novo pedido", icon: Plus, highlight: true, perm: "pedidos.criar" },
 ];

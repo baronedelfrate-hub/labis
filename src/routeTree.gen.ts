@@ -16,6 +16,7 @@ import { Route as PortalRouteImport } from './routes/portal'
 import { Route as AuthenticatedApoioRouteImport } from './routes/_authenticated/apoio'
 import { Route as AuthenticatedColetaRouteImport } from './routes/_authenticated/coleta'
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
+import { Route as AuthenticatedConsultaRouteImport } from './routes/_authenticated/consulta'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDiarioRouteImport } from './routes/_authenticated/diario'
 import { Route as AuthenticatedLiberacaoRouteImport } from './routes/_authenticated/liberacao'
@@ -83,6 +84,11 @@ const AuthenticatedConfiguracoesRoute =
     path: '/configuracoes',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedConsultaRoute = AuthenticatedConsultaRouteImport.update({
+  id: '/consulta',
+  path: '/consulta',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/apoio': typeof AuthenticatedApoioRoute
   '/coleta': typeof AuthenticatedColetaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
+  '/consulta': typeof AuthenticatedConsultaRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/diario': typeof AuthenticatedDiarioRoute
   '/liberacao': typeof AuthenticatedLiberacaoRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/apoio': typeof AuthenticatedApoioRoute
   '/coleta': typeof AuthenticatedColetaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
+  '/consulta': typeof AuthenticatedConsultaRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/diario': typeof AuthenticatedDiarioRoute
   '/liberacao': typeof AuthenticatedLiberacaoRoute
@@ -348,6 +356,7 @@ export interface FileRoutesById {
   '/_authenticated/apoio': typeof AuthenticatedApoioRoute
   '/_authenticated/coleta': typeof AuthenticatedColetaRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
+  '/_authenticated/consulta': typeof AuthenticatedConsultaRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/diario': typeof AuthenticatedDiarioRoute
   '/_authenticated/liberacao': typeof AuthenticatedLiberacaoRoute
@@ -389,6 +398,7 @@ export interface FileRouteTypes {
     | '/apoio'
     | '/coleta'
     | '/configuracoes'
+    | '/consulta'
     | '/dashboard'
     | '/diario'
     | '/liberacao'
@@ -428,6 +438,7 @@ export interface FileRouteTypes {
     | '/apoio'
     | '/coleta'
     | '/configuracoes'
+    | '/consulta'
     | '/dashboard'
     | '/diario'
     | '/liberacao'
@@ -468,6 +479,7 @@ export interface FileRouteTypes {
     | '/_authenticated/apoio'
     | '/_authenticated/coleta'
     | '/_authenticated/configuracoes'
+    | '/_authenticated/consulta'
     | '/_authenticated/dashboard'
     | '/_authenticated/diario'
     | '/_authenticated/liberacao'
@@ -561,6 +573,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes'
       fullPath: '/configuracoes'
       preLoaderRoute: typeof AuthenticatedConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/consulta': {
+      id: '/_authenticated/consulta'
+      path: '/consulta'
+      fullPath: '/consulta'
+      preLoaderRoute: typeof AuthenticatedConsultaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dashboard': {
@@ -787,6 +806,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedApoioRoute: typeof AuthenticatedApoioRoute
   AuthenticatedColetaRoute: typeof AuthenticatedColetaRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
+  AuthenticatedConsultaRoute: typeof AuthenticatedConsultaRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDiarioRoute: typeof AuthenticatedDiarioRoute
   AuthenticatedLiberacaoRoute: typeof AuthenticatedLiberacaoRoute
@@ -820,6 +840,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedApoioRoute: AuthenticatedApoioRoute,
   AuthenticatedColetaRoute: AuthenticatedColetaRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
+  AuthenticatedConsultaRoute: AuthenticatedConsultaRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDiarioRoute: AuthenticatedDiarioRoute,
   AuthenticatedLiberacaoRoute: AuthenticatedLiberacaoRoute,

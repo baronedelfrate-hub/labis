@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useLicense } from "@/hooks/useLicense";
 import { permissionForPath } from "@/lib/permissions";
 import { LogoFull } from "@/components/Logo";
 import { useSupportSummary } from "@/hooks/useSupportReturns";
@@ -63,6 +64,7 @@ function AuthedLayout() {
   const isAdmin = useIsAdmin();
   const myRoles = useMyRoles();
   const perms = usePermissions();
+  const license = useLicense();
   const support = useSupportSummary();
 
   useEffect(() => {
@@ -161,6 +163,15 @@ function AuthedLayout() {
                 <Settings className="size-4" />Configurações
                 {isActive("/configuracoes") && <ChevronRight className="ml-auto size-3.5 opacity-60" />}
               </Link>
+              {license.isPlatformAdmin && (
+                <Link to="/plataforma" className={cn(
+                  "flex items-center gap-2 px-3 py-2 rounded-md transition-colors",
+                  isActive("/plataforma") ? "bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60",
+                )}>
+                  <Building2 className="size-4" />Empresas (plataforma)
+                  {isActive("/plataforma") && <ChevronRight className="ml-auto size-3.5 opacity-60" />}
+                </Link>
+              )}
             </>
           )}
         </nav>
@@ -195,7 +206,20 @@ function AuthedLayout() {
           <LogoFull dark height={36} />
         </header>
         <main className="flex-1 min-w-0 overflow-x-hidden pb-20 print:pb-0">
-          {perms.ready && neededPerm && !perms.can(neededPerm) ? (
+          {license.loaded && license.ok && license.daysLeft !== null && (license.status === "trial" || license.daysLeft <= 7) && (
+            <div role="status" className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 print:hidden">
+              {license.status === "trial" ? "Período de teste" : "Licença"}: restam {license.daysLeft} dia(s). Para continuar usando depois, fale com o suporte.
+            </div>
+          )}
+          {license.loaded && !license.ok ? (
+            <div className="p-8">
+              <div className="mx-auto max-w-md rounded-md border bg-card p-6 text-center text-sm text-muted-foreground">
+                <div className="mb-1 text-base font-semibold text-foreground">{license.status === "suspended" ? "Licença suspensa" : "Licença expirada"}</div>
+                O acesso de {license.companyName || "sua empresa"} está bloqueado. Entre em contato com o suporte para regularizar. Seus dados continuam guardados.
+                <div className="mt-4"><Button variant="outline" onClick={signOut}>Sair</Button></div>
+              </div>
+            </div>
+          ) : perms.ready && neededPerm && !perms.can(neededPerm) ? (
             <div className="p-8">
               <div className="mx-auto max-w-md rounded-md border bg-card p-6 text-center text-sm text-muted-foreground">
                 <div className="mb-1 text-base font-semibold text-foreground">Sem permissão</div>

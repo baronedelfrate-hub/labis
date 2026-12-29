@@ -98,6 +98,17 @@ export const inviteUser = createServerFn({ method: "POST" })
     await assertAdmin(context);
     const companyId = await getCompanyId(context);
 
+    // Limite de usuários da licença (ativos + convites pendentes)
+    const { data: comp } = await context.supabase.from("companies").select("max_users").eq("id", companyId).maybeSingle();
+    const maxUsers = (comp as { max_users?: number | null } | null)?.max_users ?? null;
+    if (maxUsers !== null) {
+      const { count: activeUsers } = await context.supabase.from("profiles").select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("active", true);
+      const { count: pending } = await context.supabase.from("invitations").select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("status", "pending").not("email", "ilike", data.email);
+      if ((activeUsers ?? 0) + (pending ?? 0) >= maxUsers) {
+        throw new Error(`Limite de ${maxUsers} usuários da licença atingido. Fale com o suporte para ampliar.`);
+      }
+    }
+
     // Prevent inviting an email that already belongs to a user of any company (basic check by auth)
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

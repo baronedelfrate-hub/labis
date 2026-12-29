@@ -204,11 +204,17 @@ export const changeUserRole = createServerFn({ method: "POST" })
       }
     }
 
-    // Replace role (one role per user in this app)
-    const { error: de } = await context.supabase.from("user_roles").delete().eq("user_id", data.userId);
+    // Troca o papel SEM ficar sem papel em nenhum momento: grava o novo primeiro e só depois remove os outros.
+    // (Antes apagava tudo e depois inseria: se a inserção falhasse, ou se o administrador trocasse o próprio
+    // papel, o usuário ficava sem papel nenhum e perdia o acesso.)
+    const { data: existing, error: le } = await context.supabase.from("user_roles").select("role").eq("user_id", data.userId);
+    if (le) throw new Error(le.message);
+    if (!(existing ?? []).some((r: { role: string }) => r.role === data.role)) {
+      const { error: ie } = await context.supabase.from("user_roles").insert({ user_id: data.userId, role: data.role });
+      if (ie) throw new Error(ie.message);
+    }
+    const { error: de } = await context.supabase.from("user_roles").delete().eq("user_id", data.userId).neq("role", data.role);
     if (de) throw new Error(de.message);
-    const { error: ie } = await context.supabase.from("user_roles").insert({ user_id: data.userId, role: data.role });
-    if (ie) throw new Error(ie.message);
     return { ok: true };
   });
 

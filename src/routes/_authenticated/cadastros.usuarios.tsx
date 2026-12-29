@@ -7,7 +7,7 @@ import {
   changeUserRole, setUserActive, createLocalUser, setLocalUserPassword,
 } from "@/lib/users.functions";
 import { isLocalEmail, localUsername } from "@/lib/local-login";
-import { useCompanyBranding } from "@/hooks/useCompanyBranding";
+import { useCompanyId } from "@/hooks/useCompanyId";
 import { PageHeader, PageBody } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,6 @@ import { Plus, Send, X, UserX, UserCheck, ShieldCheck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { useCompanyId } from "@/hooks/useCompanyId";
 import { ALL_PERMISSIONS, PERMISSION_GROUPS, resolvePermissions } from "@/lib/permissions";
 import { toast } from "sonner";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -53,7 +52,11 @@ function UsersPage() {
   const setActiveFn = useServerFn(setUserActive);
   const createLocalFn = useServerFn(createLocalUser);
   const setPasswordFn = useServerFn(setLocalUserPassword);
-  const { data: branding } = useCompanyBranding();
+  const companyIdForCode = useCompanyId();
+  const { data: loginCode } = useQuery({
+    queryKey: ["company-login-code", companyIdForCode], enabled: !!companyIdForCode, staleTime: 60_000,
+    queryFn: async () => ((await supabase.from("companies").select("login_code").eq("id", companyIdForCode!).maybeSingle()).data as { login_code?: string } | null)?.login_code ?? null,
+  });
   const [localOpen, setLocalOpen] = useState(false);
   const [lName, setLName] = useState("");
   const [lUser, setLUser] = useState("");
@@ -345,14 +348,9 @@ function UsersPage() {
           <DialogHeader>
             <DialogTitle>Criar usuário sem e-mail</DialogTitle>
             <DialogDescription>
-              A pessoa entra com usuário e senha{branding?.slug ? <> e o código do laboratório <b>{branding.slug}</b></> : ""}. Para laboratórios que não usam e-mail.
+              A pessoa entra com usuário e senha{loginCode ? <> e o código da empresa <b>{loginCode}</b></> : ""}. Para laboratórios que não usam e-mail.
             </DialogDescription>
           </DialogHeader>
-          {!branding?.slug && (
-            <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              Defina primeiro o endereço do laboratório em Configurações (portal do paciente): ele é o código usado no login.
-            </div>
-          )}
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); createLocal.mutate(); }}>
             <div className="space-y-1.5"><Label htmlFor="lu-name">Nome</Label><Input id="lu-name" required value={lName} onChange={(e) => setLName(e.target.value)} /></div>
             <div className="space-y-1.5"><Label htmlFor="lu-user">Usuário</Label><Input id="lu-user" required autoCapitalize="none" placeholder="ex.: maria" value={lUser} onChange={(e) => setLUser(e.target.value)} /></div>
@@ -366,7 +364,7 @@ function UsersPage() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setLocalOpen(false)}>Cancelar</Button>
-              <Button type="submit" disabled={createLocal.isPending || !branding?.slug}>Criar usuário</Button>
+              <Button type="submit" disabled={createLocal.isPending || !loginCode}>Criar usuário</Button>
             </DialogFooter>
           </form>
         </DialogContent>

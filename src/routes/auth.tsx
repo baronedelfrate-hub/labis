@@ -39,12 +39,12 @@ function AuthPage() {
     setLoading(true);
     let loginEmail = email.trim();
     if (!loginEmail.includes("@")) {
-      if (!labCode.trim()) { setLoading(false); return toast.error("Informe o código do laboratório"); }
+      if (!labCode.trim()) { setLoading(false); return toast.error("Informe o código da empresa"); }
       loginEmail = localEmail(loginEmail, labCode);
     }
     const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
     setLoading(false);
-    if (error) return toast.error(/invalid login/i.test(error.message) ? "Usuário, senha ou código do laboratório incorretos" : error.message);
+    if (error) return toast.error(/invalid login/i.test(error.message) ? "Usuário, senha ou código da empresa incorretos" : error.message);
     if (isUsername) { try { localStorage.setItem("dflab-lab-code", labCode.trim().toLowerCase()); } catch { /* ignora */ } }
     navigate({ to: "/dashboard", replace: true });
   };
@@ -89,7 +89,7 @@ function AuthPage() {
               <form onSubmit={handleLogin} className="space-y-4 mt-6">
                 <div className="space-y-2"><Label htmlFor="l-email">E-mail ou usuário</Label><Input id="l-email" type="text" autoCapitalize="none" autoCorrect="off" autoFocus required value={email} onChange={e => setEmail(e.target.value)} /></div>
                 {isUsername && (
-                  <div className="space-y-2"><Label htmlFor="l-lab">Código do laboratório</Label><Input id="l-lab" autoCapitalize="none" required value={labCode} onChange={e => setLabCode(e.target.value)} placeholder="o mesmo do endereço do portal" /></div>
+                  <div className="space-y-2"><Label htmlFor="l-lab">Código da empresa</Label><Input id="l-lab" autoCapitalize="none" required value={labCode} onChange={e => setLabCode(e.target.value)} placeholder="ex.: 1001" /></div>
                 )}
                 <div className="space-y-2"><Label htmlFor="l-pass">Senha</Label><Input id="l-pass" type="password" required value={password} onChange={e => setPassword(e.target.value)} /></div>
                 <Button type="submit" className="w-full" disabled={loading}>{loading ? "Entrando..." : "Entrar"}</Button>
